@@ -80,6 +80,7 @@ const complexExamples=[
 ['Meiner Ansicht nach sollten Schulen ihre Schülerinnen und Schüler stärker dabei unterstützen, selbstständig und verantwortungsvoll mit digitalen Informationen umzugehen.','Ich finde es mega blöd, wenn die Schulen bei dem ganzen digitalen Zeug keinen Plan haben.','Die informelle, pauschale Formulierung ist in einer sachlichen Erörterung unpräzise; die korrekte Variante nennt die Forderung konkret und respektvoll.'],
 ['Eine tägliche Lesezeit kann den schriftlichen Ausdruck verbessern, weil Jugendliche dabei unterschiedliche Satzmuster kennenlernen; beispielsweise können sie anschließend komplexe Zusammenhänge präziser beschreiben.','Eine tägliche Lesezeit verbessert den Ausdruck. Das ist so, weil es eben gut ist.','Die fehlerhafte Argumentation nennt weder einen nachvollziehbaren Grund noch ein konkretes Beispiel; die ausgearbeitete Variante erklärt den Zusammenhang.']
 ];
+const oralPrompts=["Warum wird Kleidung in der Öffentlichkeit manchmal stärker bewertet als die Argumente einer Person? Erkläre, wie Bodypositivity dem entgegenwirken kann.","Warum ist es manchmal schwierig, sich gegen den Druck einer Gruppe zu stellen? Erkläre deine Meinung mit einem konkreten Beispiel.","Welche Chancen und Risiken haben soziale Medien für Jugendliche? Nenne einen begründeten Vorschlag für einen verantwortungsvollen Umgang.","Wie kann Sprache das Gefühl beeinflussen, zu einer Gruppe zu gehören? Erkläre deine Position anhand einer Alltagssituation.","Sollten Jugendliche KI für Schulaufgaben verwenden dürfen? Begründe deine Meinung und nenne eine wichtige Grenze.","Wie würdest du handeln, wenn Freunde eine andere Person ausgrenzen? Begründe deine Entscheidung und berücksichtige ein Gegenargument.","Wie beeinflussen bearbeitete Bilder die Vorstellungen junger Menschen von Schönheit? Was könnte die Schule dagegen tun?","Welche Handyregeln an Schulen hältst du für sinnvoll? Nenne einen Vorteil und einen möglichen Nachteil."];
 const firstDate='2026-11-30';
 const weekIdx=(d=new Date())=>Math.max(0,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-START)/msweek));
 const monday=index=>new Date(START+index*msweek).toLocaleDateString('de-AT',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});
@@ -94,7 +95,7 @@ function planFor(w){
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],feedback:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0});
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],feedback:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 const el=id=>document.getElementById(id);
@@ -128,7 +129,7 @@ function render(){
  }
  if(el('scanUpload'))el('scanUpload').onchange=e=>{scans=Array.from(e.target.files||[]);el('fileNames').textContent=scans.map(x=>x.name).join(' · ')||'Keine Dateien ausgewählt'};
  if(el('importProgress'))el('importProgress').onchange=importProgress;
- if(page==='writing')tick();
+ if(page==='writing'){tick();tickOral();}
 }
 function go(p){page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
 function weekHeader(){
@@ -171,6 +172,8 @@ function writing(){
  box('<div class="section-head"><h2>Wöchentliche Schreibaufträge</h2>'+weekHeader()+'</div><div class="tabbar">'+planFor(week).filter(x=>x.kind==='writing').map(x=>'<button class="tab'+(x.id===selectedExercise?' selected':'')+'" data-cmd="choose:'+x.id+'">'+x.day+': '+esc(x.writing.kind)+'</button>').join('')+'</div>')+
  box('<div class="section-head"><h2>'+esc(t.title)+'</h2><span class="tag">'+t.writing.range+' Wörter</span></div><p class="source">'+esc(t.writing.prompt)+'</p><details><summary>Textsorten-Hilfe · '+esc(t.writing.kind)+'</summary><p class="muted">'+(t.writing.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument und Begründung → Beispiel → Gegenargument → Fazit.')+'</p></details><p class="muted small">Weitere Textsorten können später über den Aufgabenkatalog ergänzt werden, ohne das Training umzubauen.</p>')+
  box('<h2>Deine 40 Minuten</h2><div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Keine KI-Musterantwort während der Schreibzeit. Nach Ablauf kannst du deinen Text scannen.</p><div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div><div class="notice" style="margin-top:16px">Der Countdown läuft nach einer normalen Seitenaktualisierung weiter. Die Sitzung wird nach dem Ende lokal dokumentiert; eine schulische Bewertung erfolgt dadurch noch nicht.</div>')+
+ 
+ box('<details class="oral-panel"><summary>🎙 Mündliches 2-Minuten-Training (frei sprechen) <span class="tag">Freiwillig</span></summary><div class="oral-inside"><p class="muted">Sprich frei über dein Schreibthema. Du musst nichts aufnehmen und keine persönlichen Angaben machen. Diese Übung zählt nicht als zusätzliche Wochenpflicht.</p><span class="tag">'+esc(t.writing.kind)+' · '+esc(t.title)+'</span><div class="source oral-question">'+esc(oralPrompts[writingTopics.indexOf(t.writing)]||'Erkläre deinen Standpunkt zu diesem Thema und begründe ihn mit zwei Argumenten.')+'</div><div class="oral-clock" id="oralClock">02:00</div><div class="actions">'+btn('2 Minuten starten','startOral',true)+btn('Timer zurücksetzen','resetOral')+btn('Frei sprechen abgeschlossen','finishOral')+'</div><p id="oralStatus" class="status" role="status" aria-live="polite">'+(state.oralDone?.[week+':'+t.id]?'✓ Du hast dieses Thema schon mündlich geübt.':'Spreche möglichst ohne vollständigen Text abzulesen.')+'</p></div></details>')+
  box('<h2>Danach: Scan und Korrektur</h2><p class="muted">Die KI kann überprüfen, ob Regeln aus der Grammatikwerkstatt in deinem Aufsatz fehlen oder falsch angewendet wurden.</p><div class="actions">'+btn('Scan und Korrektur öffnen →','go:review')+'</div>');
 }
 function review(){
@@ -226,6 +229,14 @@ function tick(){
  if(!state.deadline){el('timer').textContent='40:00';return}
  const remaining=Math.max(0,state.deadline-Date.now());el('timer').textContent=String(Math.floor(Math.ceil(remaining/1000)/60)).padStart(2,'0')+':'+String(Math.ceil(remaining/1000)%60).padStart(2,'0');
  if(remaining<=0){const key=state.writingActive;state.deadline=null;state.writingActive=null;if(key){state.completed[key]={date:new Date().toISOString(),kind:'writing',status:'Schreibzeit beendet; Bewertung offen'};state.attempts.push({key,date:new Date().toISOString()})}save();render();alert('Schreibzeit beendet. Bitte deine Seiten scannen und korrigieren.')}
+}
+function tickOral(){
+ const clock=el('oralClock');if(!clock)return;
+ const active=state.oralDeadline&&state.oralActive===week+':'+selectedExercise;
+ const remaining=active?Math.max(0,state.oralDeadline-Date.now()):120000;
+ const sec=Math.ceil(remaining/1000);
+ clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ if(active&&remaining===0){state.oralDeadline=null;state.oralActive=null;state.oralDone=state.oralDone||{};state.oralDone[week+':'+selectedExercise]=new Date().toISOString();save();const status=el('oralStatus');if(status)status.textContent='Gut gemacht! Zwei Minuten frei gesprochen. Versuche anschließend, deine Argumente kurz zusammenzufassen.';}
 }
 function markRules(r){
  const names=new Map(grammarRules.map((x,i)=>[x[0].toLowerCase(),i]));
@@ -338,6 +349,9 @@ function command(c){
  el('grammarStatus').textContent='Zwischenstand auf diesem Gerät gespeichert.';
  return;
 }
+ if(c==='startOral'){state.oralActive=week+':'+selectedExercise;state.oralDeadline=Date.now()+120000;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Jetzt frei sprechen – zwei Minuten lang.';return}
+ if(c==='resetOral'){state.oralDeadline=null;state.oralActive=null;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Timer bereit. Du kannst erneut starten.';return}
+ if(c==='finishOral'){state.oralDeadline=null;state.oralActive=null;state.oralDone=state.oralDone||{};state.oralDone[week+':'+selectedExercise]=new Date().toISOString();save();tickOral();const status=el('oralStatus');if(status)status.textContent='✓ Mündliche Übung dokumentiert. Gute Arbeit!';return}
  if(c==='startWriting'){if(state.deadline){alert('Eine Schreibzeit läuft noch.');return}state.deadline=Date.now()+40*60000;state.writingActive=week+':'+selectedExercise;save();return render()}
  if(c==='finishWriting'){if(!confirm('Schreibzeit jetzt beenden?'))return;const k=state.writingActive||week+':'+selectedExercise;state.completed[k]={date:new Date().toISOString(),kind:'writing',status:'Handschrift fertig; Feedback offen'};state.attempts.push({key:k,date:new Date().toISOString()});state.deadline=null;state.writingActive=null;save();return goto('review')}
  if(c==='resetTimer'){if(!confirm('Laufenden Timer zurücksetzen?'))return;state.deadline=null;state.writingActive=null;save();return render()}
@@ -351,4 +365,4 @@ function command(c){
 }
 async function importProgress(e){try{const f=e.target.files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.app!=='DeutschSchreibakademie'||!obj.state||!Array.isArray(obj.state.attempts))throw Error('Ungültiges Backup');if(!confirm('Bisherigen lokalen Stand ersetzen?'))return;state={...empty(),...obj.state};save();render()}catch(e){alert('Import fehlgeschlagen: '+e.message)}}
 render();
-setInterval(()=>{const now=weekIdx();if(now!==currentWeek){currentWeek=now;if(page==='home')render()}if(page==='writing')tick()},1000);
+setInterval(()=>{const now=weekIdx();if(now!==currentWeek){currentWeek=now;if(page==='home')render()}if(page==='writing'){tick();tickOral()}},1000);
