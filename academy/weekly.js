@@ -199,10 +199,26 @@ function progress(){
 }
 function feedbackPage(){
  const last=state.feedback.slice().reverse();
- return hero('Hilf, die App zu verbessern','Was soll sich ändern?','Neue Themen aus der Schule, zusätzliche Grammatikübungen oder Wünsche zur App: Du kannst deine Empfehlung direkt formulieren.')+
- box('<h2>Dein Verbesserungsvorschlag</h2><div class="field"><label for="feedbackType">Worum geht es?</label><select id="feedbackType"><option>Neues Thema im Unterricht</option><option>Mehr Grammatikübungen</option><option>Mehr Schreibaufgaben</option><option>Fehler in der App</option><option>Sonstige Verbesserung</option></select></div><div class="field"><label for="feedbackMessage">Dein Vorschlag</label><textarea id="feedbackMessage" rows="6" placeholder="Zum Beispiel: In der Schule lernen wir gerade Textanalyse. Bitte fügt passende Aufgaben hinzu."></textarea></div><div class="actions">'+btn('Vorschlag lokal dokumentieren','saveFeedback',true)+btn('Per E-Mail senden','emailFeedback')+btn('Für ChatGPT kopieren','copyFeedback')+'</div><div class="notice" style="margin-top:16px">Wichtig: Vorschläge werden <b>nicht automatisch in einen ChatGPT-Chat übertragen</b>. „Für ChatGPT kopieren“ erstellt eine Nachricht, die du in diesen Implementierungs-Chat einfügen kannst. Die E-Mail-Schaltfläche öffnet dein E-Mail-Programm; sie sendet nicht selbstständig.</div>')+
- box('<h2>Meine Vorschläge</h2>'+(last.length?last.map(f=>'<div class="task"><b>'+esc(f.category)+'</b><p>'+esc(f.message)+'</p><span class="muted small">'+esc(f.date)+'</span></div>').join(''):'<p class="muted">Noch keine Vorschläge dokumentiert.</p>'));
+ return hero('Hilf, die App zu verbessern','Was soll sich ändern?','Neue Themen aus der Schule, zusätzliche Grammatikübungen oder Wünsche zur App kannst du hier direkt an OnlineFirst senden.')+
+ box('<h2>Dein Verbesserungsvorschlag</h2><div class="field"><label for="feedbackType">Worum geht es?</label><select id="feedbackType"><option>Neues Thema im Unterricht</option><option>Mehr Grammatikübungen</option><option>Mehr Schreibaufgaben</option><option>Fehler in der App</option><option>Sonstige Verbesserung</option></select></div><div class="field"><label for="feedbackMessage">Dein Vorschlag</label><textarea id="feedbackMessage" rows="6" maxlength="2000" placeholder="Zum Beispiel: In der Schule lernen wir gerade Textanalyse. Bitte fügt passende Aufgaben hinzu."></textarea></div><div class="hidden" aria-hidden="true"><label for="feedbackWebsite">Website (leer lassen)</label><input id="feedbackWebsite" type="text" autocomplete="off" tabindex="-1"></div><div class="actions">'+btn('Vorschlag per E-Mail senden','sendFeedback',true)+'</div><p id="feedbackStatus" role="status" aria-live="polite" class="status"></p><p class="muted small">Der Vorschlag wird nur nach einem erfolgreichen E-Mail-Versand als versendet markiert. Bitte keine persönlichen Daten oder Schülerarbeiten in das Textfeld schreiben. Die Nachricht wird an onlinefirst2026@gmail.com gesendet, sobald der E-Mail-Dienst konfiguriert ist.</p>')+
+ box('<h2>Gesendete Vorschläge auf diesem Gerät</h2>'+(last.length?last.map(f=>'<div class="task"><b>'+esc(f.category)+'</b><p>'+esc(f.message)+'</p><span class="muted small">'+esc(f.date)+'</span></div>').join(''):'<p class="muted">Noch keine erfolgreich versendeten Vorschläge.</p>'));
 }
+async function sendFeedback(){
+ const category=el('feedbackType')?.value||'',message=el('feedbackMessage')?.value?.trim()||'',honeypot=el('feedbackWebsite')?.value||'';
+ const status=el('feedbackStatus');
+ if(message.length<10||message.length>2000){status.textContent='Bitte einen konkreten Vorschlag von 10 bis 2000 Zeichen eingeben.';return}
+ status.textContent='E-Mail wird versendet …';
+ try{
+  const res=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,message,website:honeypot})});
+  const data=await res.json();
+  if(!res.ok||!data.sent)throw Error(data.error||'Die E-Mail wurde nicht bestätigt.');
+  state.feedback.push({category,message,date:new Date().toLocaleString('de-AT'),status:'sent'});
+  save();
+  render();
+  el('feedbackStatus').textContent='Dein Vorschlag wurde an OnlineFirst gesendet. Vielen Dank!';
+ }catch(error){status.textContent='Nicht gesendet: '+error.message+' Bitte den Text behalten und später erneut versuchen.'}
+}
+
 function goto(p){page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
 function taskOpen(w,id){week=w;selectedExercise=id;ruleOpen=0;goto(id[0]==='g'?'grammar':'writing')}
 function tick(){
@@ -329,12 +345,7 @@ function command(c){
  if(c==='scan')return callAI('scan');
  if(c==='reviewText')return callAI('review');
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
- if(c==='saveFeedback'||c==='emailFeedback'||c==='copyFeedback'){
- const cat=el('feedbackType').value,msg=el('feedbackMessage').value.trim();if(msg.length<10){alert('Bitte mindestens einen vollständigen Satz eingeben.');return}
- const payload='Deutsch Schreibakademie – Verbesserungsvorschlag\nKategorie: '+cat+'\nVorschlag: '+msg+'\nBitte als Empfehlung für die nächste Implementierung prüfen.';
- if(c==='saveFeedback'){state.feedback.push({category:cat,message:msg,date:new Date().toLocaleDateString('de-AT')});save();return alert('Vorschlag auf diesem Gerät gespeichert.')}
- if(c==='copyFeedback'){if(navigator.clipboard)navigator.clipboard.writeText(payload).then(()=>alert('In Zwischenablage kopiert. Bitte in den ChatGPT-Implementierungs-Chat einfügen.')).catch(()=>alert('Kopieren nicht möglich.'));else alert('Kopieren wird hier nicht unterstützt.');return}
- location.href='mailto:onlinefirst2026@gmail.com?subject='+encodeURIComponent('Deutsch Schreibakademie – '+cat)+'&body='+encodeURIComponent(payload);return}
+ if(c==='sendFeedback')return sendFeedback();
  if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
 }
