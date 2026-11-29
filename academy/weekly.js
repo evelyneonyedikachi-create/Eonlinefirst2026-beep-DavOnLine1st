@@ -65,7 +65,7 @@ function planFor(w){
  {id:'g2',day:'Donnerstag',kind:'grammar',title:'Textanalyse: '+b.title,theme:b,rules:rulesFor(w,1)},
  {id:'w2',day:'Samstag',kind:'writing',title:wt2.title,writing:wt2}];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],feedback:[],deadline:null,writingActive:null,mastery:{},rulesViewed:{},selectedWeek:0});
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],feedback:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 const el=id=>document.getElementById(id);
@@ -172,11 +172,24 @@ function tick(){
  if(remaining<=0){const key=state.writingActive;state.deadline=null;state.writingActive=null;if(key){state.completed[key]={date:new Date().toISOString(),kind:'writing',status:'Schreibzeit beendet; Bewertung offen'};state.attempts.push({key,date:new Date().toISOString()})}save();render();alert('Schreibzeit beendet. Bitte deine Seiten scannen und korrigieren.')}
 }
 function markRules(r){
- const hits=Array.isArray(r.appliedRules)?r.appliedRules:[],misses=Array.isArray(r.missedRules)?r.missedRules:[];
- const all=[...hits.map(x=>[x,true]),...misses.map(x=>[x,false])];
- for(const [name,pass] of all){let id=grammarRules.findIndex(x=>x[0].toLowerCase()===String(name).toLowerCase());if(id<0)continue;const old=state.mastery[id]||{passes:0,missed:0};old[pass?'passes':'missed']++;state.mastery[id]=old}save();
+ const names=new Map(grammarRules.map((x,i)=>[x[0].toLowerCase(),i]));
+ const good=Array.isArray(r.appliedRules)?r.appliedRules:[],bad=Array.isArray(r.missedRules)?r.missedRules:[];
+ const evidence={};
+ for(const name of good){const i=names.get(String(name).toLowerCase());if(i!==undefined)evidence[i]='pass'}
+ for(const name of bad){const i=names.get(String(name).toLowerCase());if(i!==undefined)evidence[i]='miss'}
+ if(!state.masteryEvidence)state.masteryEvidence={};
+ // Each exercise is counted once. Repeating the same AI assessment does not inflate mastery.
+ state.masteryEvidence[week+':'+selectedExercise]=evidence;
+ const tally={};
+ for(const entry of Object.values(state.masteryEvidence)){
+   for(const [i,result] of Object.entries(entry)){
+     if(!tally[i])tally[i]={passes:0,missed:0};
+     tally[i][result==='pass'?'passes':'missed']++;
+   }
+ }
+ state.mastery=tally;
+ save();
 }
-
 async function fileToBase64(file){
  return new Promise((resolve,reject)=>{
   const reader=new FileReader();
@@ -200,7 +213,7 @@ async function callAI(mode){
    for(const file of scans)uploaded.push({name:file.name,mimeType:file.type,base64:await fileToBase64(file)});
   }
   const selected=get(week,selectedExercise);
-  const ruleNames=selected&&selected.rules?selected.rules.map(i=>grammarRules[i][0]):[];
+  const ruleNames=selected&&selected.rules?selected.rules.map(i=>grammarRules[i][0]):grammarRules.map(r=>r[0]);
   const payload={mode:mode==='scan'?'scan':'review',text:userText,files:uploaded,task:{title:selected?selected.title:'Schreibarbeit',type:selected?selected.kind:'writing',rules:ruleNames}};
   const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const data=await response.json();
@@ -226,7 +239,7 @@ function command(c){
  if(c.startsWith('go:'))return goto(c.slice(3));
  if(c.startsWith('task:')){const [,w,id]=c.split(':');return taskOpen(+w,id)}
  if(c.startsWith('choose:')){selectedExercise=c.slice(7);return render()}
- if(c.startsWith('model:')){const x=el('solution'+c.slice(6));if(x)x.classList.toggle('hidden');return}
+ if(c.startsWith('model:')){const i=c.slice(6),x=el('solution'+i),attempt=el('fix'+i);if(!attempt||attempt.value.trim().length<6){alert('Bitte zuerst einen eigenen Korrekturversuch eingeben.');return}if(x)x.classList.toggle('hidden');return}
  if(c.startsWith('back:')){week=+c.slice(5);return taskOpen(week,'g1')}
  if(c==='backlog'){const first=overdue()[0];if(first)return taskOpen(first.week,first.missing[0].id);return}
  if(c==='openWeek')return taskOpen(week,'g1');
@@ -234,7 +247,13 @@ function command(c){
  const t=get(week,selectedExercise),e=el('ruleEvidence').value.trim(),txt=el('ownText').value.trim();
  state.grammarWork[week+':'+t.id]={evidence:e,text:txt,date:new Date().toISOString()};save();
  if(c==='analyzeGrammar')return callAI('grammar');
- if(c==='completeGrammar'){const count=(txt.match(/\S+/g)||[]).length;if(e.length<60||count<100||!txt.match(/[.!?]\s+\S/)){el('grammarStatus').textContent='Bitte nenne konkrete Regeln mit Textstellen und schreibe mindestens 100 Wörter in zusammenhängenden Sätzen.';return}state.completed[week+':'+t.id]={date:new Date().toISOString(),kind:'grammar',status:'Textarbeit dokumentiert; keine automatische Meisterung'};save();el('grammarStatus').textContent='Ausarbeitung gespeichert. Die Beherrschung der Regeln wird erst nach überprüften Texten ausgewiesen.';return}
+ if(c==='completeGrammar'){
+  const count=(txt.match(/\S+/g)||[]).length, checked=document.querySelectorAll('.rule-ident:checked').length;
+  const paragraphs=txt.trim().split(/\n\s*\n/).filter(p=>p.trim().length>0);
+  if(checked<5||e.length<100||count<100||paragraphs.length<2){
+    el('grammarStatus').textContent='Bitte alle fünf Regeln markieren, ihre Textstellen erklären und zwei eigene Absätze mit insgesamt mindestens 100 Wörtern schreiben (Absätze durch eine Leerzeile trennen).';
+    return;
+  }state.completed[week+':'+t.id]={date:new Date().toISOString(),kind:'grammar',status:'Textarbeit dokumentiert; keine automatische Meisterung'};save();el('grammarStatus').textContent='Ausarbeitung gespeichert. Die Beherrschung der Regeln wird erst nach überprüften Texten ausgewiesen.';return}
  el('grammarStatus').textContent='Entwurf in diesem Browser gespeichert.';return}
  if(c==='startWriting'){if(state.deadline){alert('Eine Schreibzeit läuft noch.');return}state.deadline=Date.now()+40*60000;state.writingActive=week+':'+selectedExercise;save();return render()}
  if(c==='finishWriting'){if(!confirm('Schreibzeit jetzt beenden?'))return;const k=state.writingActive||week+':'+selectedExercise;state.completed[k]={date:new Date().toISOString(),kind:'writing',status:'Handschrift fertig; Feedback offen'};state.attempts.push({key:k,date:new Date().toISOString()});state.deadline=null;state.writingActive=null;save();return goto('review')}
