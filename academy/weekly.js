@@ -205,7 +205,9 @@ function writing(){
  '<p class="source">'+esc(selected.prompt)+'</p>'+
  '<details><summary>Textsorten-Hilfe · '+esc(selected.kind)+'</summary><p class="muted">'+(selected.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument mit Begründung und Beispiel → Gegenargument → Fazit.')+'</p></details>'+
  '<p class="muted small">Für Aufgaben mit Artikel- oder Buchbezug nutze nur die tatsächlich vorliegenden Originaltexte bzw. Unterrichtsmaterialien.</p>','slate',true,'Aufgabenstellung')+
- fold('Deine Wortschatz-Ziele', (state.vocabGoals?.length?'<p class="muted">Versuche in deinem nächsten Text diese präziseren Ausdrücke sinnvoll zu verwenden:</p><div class="vocab-alts">'+state.vocabGoals.map(w=>'<span class="tag">'+esc(w)+'</span>').join('')+'</div>':'<p class="muted">Noch keine persönlichen Ziele. In Wortschatz & Ausdruck kannst du häufig verwendete Wörter erkennen und Alternativen auswählen.</p>')+'<div class="actions">'+btn('Wortschatz öffnen →','go:vocabulary')+'</div>','green',false,'2–3 Wörter')+
+ fold('Deine Wortschatz-Ziele', (state.vocabGoals?.length?'<p class="muted">Versuche in deinem nächsten Text diese präziseren Ausdrücke sinnvoll zu verwenden:</p><div class="vocab-alts">'+state.vocabGoals.map(w=>'<span class="tag">'+esc(w)+'</span>').join('')+'</div>':'<p class="muted">Noch keine persönlichen Ziele. In Wortschatz & Ausdruck kannst du häufig verwendete Wörter erkennen und Alternativen auswählen.</p>')+
+ '<div class="actions">'+btn('Wortschatz öffnen →','go:vocabulary')+'</div>'+
+ (vocabDictionary.filter(v=>vocabularyTotals()[v.word]?.total>=2).slice(0,2).map(v=>'<p class="small muted"><b>Du verwendest „'+esc(v.word)+'“ wiederholt.</b> Je nach Kontext könntest du „'+esc(v.alts[0])+'“ verwenden.</p>').join('')),'green',false,'2–3 Wörter')+
  fold('40-Minuten-Schreibzeit',
  '<div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Nach der Schreibzeit kannst du deinen Text scannen. Die Aufgabenzeit bleibt bei einem Seiten-Reload erhalten.</p>'+
  '<div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div>'+
@@ -307,7 +309,7 @@ function vocabCard(v,frequency,goals){
  return '<div class="vocab-card"><div class="section-head"><b>„'+esc(v.word)+'“</b><span class="tag">'+total+'× in '+sourceCount+' Textquelle(n)</span></div>'+
  '<p class="small muted">Du verwendest dieses Wort wiederholt. Probiere je nach Aussage:</p>'+
  '<div class="vocab-alts">'+v.alts.map(alt=>'<button type="button" class="tab '+(goals.includes(alt)?'selected':'')+'" data-cmd="vocabAdd:'+encodeURIComponent(alt)+'" aria-label="'+esc(alt)+' als Wortschatz-Ziel wählen">'+esc(alt)+(goals.includes(alt)?' ✓':' +')+'</button>').join('')+'</div>'+
- '<div class="vocab-compare"><p><b>Einfach:</b> '+esc(v.before)+'</p><p><b>Präziser:</b> '+esc(v.after)+'</p></div>'+
+ '<div class="vocab-compare"><p class="muted small">Allgemeines Beispiel – nicht aus deinem Text:</p><p><b>Einfach:</b> '+esc(v.before)+'</p><p><b>Präziser:</b> '+esc(v.after)+'</p></div>'+
  '<p class="muted small"><b>Hinweis:</b> '+esc(v.note)+'</p></div>';
 }
 
