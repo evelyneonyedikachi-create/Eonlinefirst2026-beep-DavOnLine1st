@@ -1,5 +1,5 @@
 
-const MAX_FILE=8*1024*1024;
+const MAX_FILE=2*1024*1024;
 const GEMINI_URL='https://generativelanguage.googleapis.com/v1beta/models/';
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -11,6 +11,7 @@ export default async function handler(req,res){
  if(!input||!['scan','review'].includes(input.mode))return res.status(400).json({error:'Ungültiger Analysemodus.'});
  const files=Array.isArray(input.files)?input.files:[];
  if(files.length>8)return res.status(400).json({error:'Maximal acht Dateien.'});
+ if(files.reduce((n,f)=>n+(f.base64?.length||0),0)>4*1024*1024)return res.status(413).json({error:'Die Scans sind zusammen zu groß. Bitte komprimieren.'});
  const types=['application/pdf','image/png','image/jpeg'];
  const parts=[];
  for(const f of files){
