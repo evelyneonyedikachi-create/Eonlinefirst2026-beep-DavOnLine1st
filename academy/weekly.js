@@ -43,6 +43,18 @@ const themes=[
 'Wer einen Roman liest, lernt häufig andere Lebenswelten kennen.','Eine Figur, die anders denkt, kann zum Nachdenken anregen.','Manche Geschichten zeigen Konflikte, obwohl sie in vergangenen Zeiten spielen.','Wenn Leser historische Zusammenhänge verstehen wollen, brauchen sie zusätzliche Informationen.','Mit einer verlässlichen Quelle lässt sich eine Behauptung überprüfen.','Eine Lehrkraft erklärte, dass Texte nicht nur nacherzählt, sondern auch hinterfragt werden sollten.','Dazu gehört die Frage, wie eine Figur handelt und warum sie so entscheidet.','Trotzdem sind verschiedene Interpretationen möglich.','Ein überzeugender Aufsatz nennt konkrete Textstellen, die die eigene Deutung stützen.','Wer etwas nicht genau weiß, sollte keine erfundenen Zitate verwenden.','Deshalb hilft eine sorgfältige Vorbereitung beim Schreiben.','Am Ende zählt eine verständliche Argumentation mehr als ein komplizierter Ausdruck.'
 ]}
 ];
+
+const mistakeSets=[[[0,1,"Täglich viele Jugendliche lernen für unterschiedliche Schulfächer."],[2,9,"Andere erstellen einen Plan, der hilft ihnen beim Einteilen der Zeit."],[4,2,"Ein guter Lernplan kann helfen, weil er gliedert große Aufgaben in kleinere Schritte."],[6,10,"Wer schwierige Regeln mehrmals anwendet erkennt die eigenen Fehler oft besser."],[9,8,"Deshalb es ist sinnvoll, den eigenen Fortschritt regelmäßig zu überprüfen."]],[[1,9,"Die Plattformen, die sie nutzen bieten Nachrichten und Unterhaltung an."],[3,10,"Wer eine Behauptung liest sollte deshalb die Quelle überprüfen."],[6,2,"Auch die Wortwahl beeinflusst, wie andere Menschen verstehen eine Nachricht."],[9,7,"Mit einer klaren Regel für den Umgang miteinander würde viele Diskussionen sachlicher verlaufen."],[10,1,"Deshalb Schulen sollten Medienkompetenz regelmäßig trainieren."]],[[1,9,"Manchmal entstehen Regeln, die behandeln einzelne Mitglieder ungerecht."],[4,2,"Er zeigt sich auch darin, dass jemand handelt trotz seiner Unsicherheit."],[6,10,"Eine Person die Unterstützung anbietet kann anderen Sicherheit geben."],[9,7,"Manchmal wurde jedoch bereits eine klare Aussage gegen Ausgrenzung helfen."],[10,8,"Deshalb Zivilcourage ist ein wichtiges Thema in Schule und Gesellschaft."]],[[1,9,"Viele Jugendliche sprechen zu Hause mehrere Sprachen die zu ihrer Identität gehören."],[3,2,"Manchmal wird ein Akzent unfair bewertet, obwohl er sagt nichts über die Fähigkeiten eines Menschen aus."],[5,5,"Mit geduldiger Unterstützungen wachsen häufig Sicherheit und Wortschatz."],[7,10,"Wenn Menschen genau zuhören entstehen weniger Missverständnisse."],[10,1,"Deshalb ein respektvoller Umgang ist besonders wichtig."]],[[2,9,"Die Antworten, die ein System erzeugt sind jedoch nicht immer richtig."],[4,2,"Wenn Schülerinnen und Schüler die Vorschläge unkritisch übernehmen, sie lernen möglicherweise weniger."],[8,10,"Ein Schüler der seine Fehler selbst verbessert arbeitet aktiver als jemand der eine fertige Lösung kopiert."],[9,7,"Lehrkräfte wurde den Einsatz von KI leichter begleiten, wenn transparente Regeln vereinbart wären."],[11,1,"Am besten die Technik ergänzt das eigenständige Denken, statt es zu ersetzen."]],[[1,9,"Einige Bilder, die stark bearbeitet sind sehen natürlich aus."],[3,8,"Deshalb viele Menschen diskutieren über Körperbilder und Selbstakzeptanz."],[7,2,"Wenn eine Diskussion respektvoll geführt wird, unterschiedliche Erfahrungen können Platz finden."],[8,6,"Niemand sollte wegen seinem Aussehen abgewertet werden."],[10,1,"In einem Leserbrief Jugendliche können ihre Position erklären und einen Appell formulieren."]],[[1,9,"Dort treffen sie Menschen, die haben ähnliche Interessen."],[3,2,"Obwohl ein Wettkampf kann anstrengend sein, macht die gemeinsame Vorbereitung vielen Spaß."],[4,4,"Mit eine faire Aufgabenverteilung wird die Gruppe stärker."],[5,3,"Manchmal entstehen Konflikte, weil haben Mitglieder unterschiedliche Vorstellungen."],[10,1,"Deshalb Teamarbeit ist eine wichtige Erfahrung."]],[[1,9,"Eine Figur, die anders denkt kann zum Nachdenken anregen."],[3,2,"Wenn Leser historische Zusammenhänge wollen verstehen, brauchen sie zusätzliche Informationen."],[4,4,"Mit eine verlässliche Quelle lässt sich eine Behauptung überprüfen."],[6,10,"Dazu gehört die Frage wie eine Figur handelt und warum sie so entscheidet."],[10,1,"Deshalb eine sorgfältige Vorbereitung hilft beim Schreiben."]]];
+const wrongRuleExamples=["Ich glaube, weil ich möchte besser schreiben.","Heute David schreibt einen Text.","Ich hoffe, dass ich verbessere meinen Ausdruck.","Obwohl ich übe, aber ich mache noch Fehler.","Wir helfen die Jugendlichen.","Mit einem überzeugendes Argument gelingt die Erörterung.","Wegen dem starken Drucks schweigen manche.","Wenn ich mehr Zeit hatte, würde ich gründlicher überarbeiten.","Deshalb ich schreibe einen neuen Absatz.","Die Jugendliche, die schrieb den Brief, begründete ihre Meinung.","Ich denke dass er recht hat.","Das finde ich voll doof.","Lernen ist wichtig. Das ist eben so."];
+const wrongRuleReasons=["Nach „weil“ steht „möchte“ am Ende des Nebensatzes.","„Heute“ nimmt bereits Position 1 ein; das finite Verb „schreibt“ muss an Position 2 stehen.","Nach „dass“ muss die konjugierte Form „verbessere“ am Ende des Nebensatzes stehen.","„Obwohl“ und „aber“ werden hier unnötig doppelt zur Kennzeichnung desselben Gegensatzes eingesetzt; nach dem obwohl-Nebensatz folgt direkt der Hauptsatz.","„Helfen“ verlangt Dativ: „den Jugendlichen“, nicht Akkusativ „die Jugendlichen“.","Nach „mit einem“ muss das Adjektiv „überzeugenden“ heißen, nicht „überzeugendes“.","In dieser formellen Wendung verlangt „wegen“ Genitiv: „des starken Drucks“.","Die hypothetische Bedingung verwendet hier Konjunktiv II „hätte“, nicht Präteritum „hatte“.","Nach „deshalb“ muss das konjugierte Verb an Position 2 stehen: „schreibe ich“.","Im Relativsatz steht das Verb am Ende: „die den Brief schrieb“.","Der dass-Nebensatz muss durch ein Komma abgetrennt werden.","„Voll doof“ ist umgangssprachlich und für einen formellen Leserbrief zu unpräzise.","Die Aussage behauptet etwas, erklärt aber keinen Grund und gibt kein Beispiel."];
+
+function errorData(t){
+ const index=themes.indexOf(t.theme);const entries=mistakeSets[index]||[];
+ return entries.map(([sentenceIndex,ruleId,wrong])=>({
+ sentenceIndex,ruleId,wrong,correct:t.theme.text[sentenceIndex]
+ }));
+}
+
 const writingTopics=[
 {kind:'Leserbrief',title:'Bodypositivity: Kleidung und Selbstbestimmung',prompt:'Beziehe dich auf den originalen Maxima-Kommentar „Kleidung ist immer auch politisch“. Fasse den Kommentar kurz zusammen, nimm begründet Stellung und formuliere einen Appell. Ohne Originalartikel keine erfundenen Textdetails.',range:'270–300'},
 {kind:'Erörterung',title:'Edelweißpiraten: Mut und Gruppenzwang',prompt:'Erörtere, ob Jugendliche bei Gruppenzwang widersprechen sollten. Nutze verifiziertes Unterrichtsmaterial zu den Edelweißpiraten und keine erfundenen Zitate.',range:'300–450'},
@@ -93,6 +105,10 @@ function render(){
  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
  document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
  if(el('weekSelect'))el('weekSelect').onchange=e=>{week=+e.target.value;selectedExercise='g1';ruleOpen=0;render()};
+ if(page==='grammar'){
+ document.querySelectorAll('[data-error-index]').forEach(node=>node.onchange=()=>{const field=el('correction-field-'+node.dataset.errorIndex);if(field)field.classList.toggle('hidden',!node.checked)});
+ const own=el('ownText');if(own)own.oninput=()=>{const count=(own.value.trim().match(/\S+/g)||[]).length;el('wordCounter').textContent='Aktuell: '+count+' Wörter (Ziel: 120–200)'};
+ }
  if(el('scanUpload'))el('scanUpload').onchange=e=>{scans=Array.from(e.target.files||[]);el('fileNames').textContent=scans.map(x=>x.name).join(' · ')||'Keine Dateien ausgewählt'};
  if(el('importProgress'))el('importProgress').onchange=importProgress;
  if(page==='writing')tick();
@@ -116,13 +132,20 @@ function home(){
 }
 function grammar(){
  let t=get(week,selectedExercise);if(!t||t.kind!=='grammar'){selectedExercise='g1';t=get(week,'g1')}
- const ids=t.rules;
- return hero('Grammatik & Satzaufbau','Regeln im echten Text erkennen.','Keine Lückenübungen. Zuerst die Regeln mit Beispielen verstehen, dann einen längeren Text analysieren und zwei eigene Absätze schreiben.')+
+ const faults=errorData(t),ids=faults.map(x=>x.ruleId);
+ const saved=state.grammarWork[week+':'+t.id]||{};
+ return hero('Grammatik & Satzaufbau','Fehler entdecken. Texte verbessern.','Lies die fünf Grammatikregeln mit richtigen und falschen Beispielen. Im Lesetext sind fünf Sätze bewusst fehlerhaft. Finde sie und schreibe sie richtig.')+
  box('<div class="section-head"><h2>Aufgabe auswählen</h2>'+weekHeader()+'</div><div class="tabbar">'+planFor(week).filter(x=>x.kind==='grammar').map(x=>'<button class="tab'+(x.id===selectedExercise?' selected':'')+'" data-cmd="choose:'+x.id+'">'+x.day+': '+esc(x.theme.title)+'</button>').join('')+'</div>')+
- box('<h2>A · Die Regeln verstehen</h2><p class="muted small">Diese Aufgabe kombiniert fünf Regeln. Klicke jede Regel an, um sie mit einem Beispiel zu wiederholen.</p>'+ids.map((id,i)=>'<details'+(ruleOpen===i?' open':'')+'><summary>'+(i+1)+'. '+esc(grammarRules[id][0])+'</summary><p>'+esc(grammarRules[id][1])+'</p><div class="answer"><b>Beispiel:</b> '+esc(grammarRules[id][2])+'</div></details>').join(''))+
- box('<h2>B · Lesen und beobachten</h2><p class="muted small">Lies den folgenden zusammenhängenden Text aufmerksam. Er enthält '+t.theme.text.length+' Sätze.</p><div class="source"><b>'+esc(t.theme.title)+'</b><p>'+esc(t.theme.text.join(' '))+'</p></div><div class="field"><label>Welche der fünf Regeln erkennst du? Markiere Beispiele aus dem Text.</label>'+ids.map(id=>'<label class="check"><input type="checkbox" class="rule-ident" value="'+id+'"><span>'+esc(grammarRules[id][0])+'</span></label>').join('')+'</div><label for="ruleEvidence">A · Nenne für mindestens drei Regeln einen konkreten Satzteil und erkläre, wo die Regel angewendet wurde.</label><textarea id="ruleEvidence" rows="6" placeholder="Regel … / Textstelle … / Erklärung …">'+esc((state.grammarWork[week+':'+t.id]||{}).evidence||'')+'</textarea>')+
- box('<h2>C · Schreibe selbst</h2><p class="muted">Schreibe <b>zwei eigenständige Absätze</b> zum gleichen Thema. Du darfst den Ausgangstext in eigenen Worten neu formulieren oder deine eigene Position entwickeln. Nutze bewusst mindestens fünf der wiederholten Grammatikregeln. Ziel: insgesamt 120–200 Wörter.</p><label for="ownText">Dein Text</label><textarea id="ownText" rows="12" placeholder="Schreibe deine beiden Absätze …">'+esc((state.grammarWork[week+':'+t.id]||{}).text||'')+'</textarea><p id="wordCounter" class="muted small">Die Grammatikübung benötigt einen zusammenhängenden Text, keine einzelnen Lückenantworten.</p><div class="actions">'+btn('Entwurf speichern','saveGrammar')+btn('Geführte KI-Korrektur','analyzeGrammar',true)+'</div><div id="grammarStatus" class="status" aria-live="polite"></div>')+
- box('<h2>D · Was habe ich verbessert?</h2><p class="muted">Eine Übung gilt als bearbeitet, wenn du die Textstellen erklärt und zwei Absätze geschrieben hast. „Beherrscht“ wird eine Regel erst nach wiederholter, überprüfter Anwendung.</p><div class="actions">'+btn('Ausarbeitung dokumentieren','completeGrammar',true)+'</div>');
+ box('<h2>Schritt 1 · Fünf Grammatikregeln</h2><p class="muted small">Die folgenden Beispiele zeigen dir, was richtig ist, was falsch ist und warum. Öffne eine Regel, um ihre Erklärung zu lesen.</p>'+
+ ids.map((id,i)=>'<details'+(ruleOpen===i?' open':'')+'><summary>'+(i+1)+'. '+esc(grammarRules[id][0])+'</summary><p>'+esc(grammarRules[id][1])+'</p><div class="two"><div class="notice good"><b>Richtiges Beispiel</b><p>'+esc(grammarRules[id][2])+'</p></div><div class="notice error-example"><b>Falsches Beispiel</b><p>'+esc(wrongRuleExamples[id])+'</p></div></div><p class="small"><b>Erklärung:</b> '+esc(wrongRuleReasons[id])+'</p></details>').join(''))+
+ box('<h2>Schritt 2 · Lesetext mit fünf Grammatikfehlern</h2><p class="muted small">Lies den Text mit zwölf Sätzen. <b>Fünf Sätze</b> enthalten absichtlich Grammatikfehler. Die Fehler sind nicht vorab markiert.</p><div class="source"><b>'+esc(t.theme.title)+'</b>'+
+ t.theme.text.map((sentence,i)=>{const fault=faults.find(x=>x.sentenceIndex===i);return '<p class="reading-sentence"><span class="sentence-number">['+(i+1)+']</span> '+esc(fault?fault.wrong:sentence)+'</p>'}).join('')+'</div>')+
+ box('<h2>Schritt 3 · Finde und korrigiere die falschen Sätze</h2><p class="muted">Wähle die fünf fehlerhaften Satznummern aus und schreibe jeweils <b>den vollständigen Satz grammatikalisch richtig</b>. Du musst die Regeln nicht benennen oder Textstellen erklären.</p><div class="correction-list">'+t.theme.text.map((_,i)=>{
+ const checked=saved.corrections&&saved.corrections[i]!==undefined;
+ const val=checked?saved.corrections[i]:'';
+ return '<div class="correction-row"><label class="check"><input type="checkbox" data-error-index="'+i+'" '+(checked?'checked':'')+'><span>Satz '+(i+1)+' enthält einen Fehler</span></label><div class="correction-field'+(checked?'':' hidden')+'" id="correction-field-'+i+'"><label for="corrected-'+i+'">So lautet der Satz richtig:</label><textarea id="corrected-'+i+'" rows="2" placeholder="Schreibe den vollständigen korrigierten Satz.">'+esc(val)+'</textarea></div></div>'}).join('')+'</div><div class="actions">'+btn('Korrekturen prüfen','checkCorrections',true)+btn('Zwischenstand sichern','saveGrammar')+'</div><div id="correctionResult" class="status" aria-live="polite"></div>')+
+ box('<h2>Schritt 4 · Zwei eigene Absätze schreiben</h2><p class="muted">Schreibe <b>zwei eigenständige Absätze</b> zum gleichen Thema. Du darfst den Ausgangstext in eigenen Worten neu formulieren oder deine eigene Position entwickeln. Nutze bewusst mindestens fünf der wiederholten Grammatikregeln. Ziel: insgesamt 120–200 Wörter.</p><label for="ownText">Deine zwei Absätze</label><textarea id="ownText" rows="12" placeholder="Schreibe deinen ersten Absatz. Lass eine Leerzeile frei und beginne dann den zweiten Absatz.">'+esc(saved.text||'')+'</textarea><p id="wordCounter" class="muted small">Aktuell: '+((saved.text||'').trim().match(/\S+/g)||[]).length+' Wörter</p><div class="actions">'+btn('Entwurf speichern','saveGrammar')+btn('Absatz mit KI prüfen','analyzeGrammar',true)+'</div><div id="grammarStatus" class="status" aria-live="polite"></div>')+
+ box('<h2>Schritt 5 · Übung abschließen</h2><p class="muted">Dokumentiere deine Übung erst, nachdem du die fünf fehlerhaften Sätze korrigiert und zwei eigene Absätze geschrieben hast. Beherrschte Regeln werden erst nach wiederholter, überprüfter Anwendung ausgewiesen.</p><div class="actions">'+btn('Übung dokumentieren','completeGrammar',true)+'</div>');
 }
 function writing(){
  let t=get(week,selectedExercise);if(!t||t.kind!=='writing'){selectedExercise='w1';t=get(week,'w1')}
@@ -243,18 +266,43 @@ function command(c){
  if(c.startsWith('back:')){week=+c.slice(5);return taskOpen(week,'g1')}
  if(c==='backlog'){const first=overdue()[0];if(first)return taskOpen(first.week,first.missing[0].id);return}
  if(c==='openWeek')return taskOpen(week,'g1');
- if(c==='saveGrammar'||c==='completeGrammar'||c==='analyzeGrammar'){
- const t=get(week,selectedExercise),e=el('ruleEvidence').value.trim(),txt=el('ownText').value.trim();
- state.grammarWork[week+':'+t.id]={evidence:e,text:txt,date:new Date().toISOString()};save();
+ if(c==='checkCorrections'||c==='saveGrammar'||c==='completeGrammar'||c==='analyzeGrammar'){
+ const t=get(week,selectedExercise),key=week+':'+t.id,txt=el('ownText').value.trim();
+ const corrections={};
+ document.querySelectorAll('[data-error-index]:checked').forEach(node=>{
+  const i=Number(node.dataset.errorIndex);
+  corrections[i]=(el('corrected-'+i)?.value||'').trim();
+ });
+ state.grammarWork[key]={corrections,text:txt,date:new Date().toISOString()};save();
+ const target=errorData(t);
+ const chosen=Object.keys(corrections).map(Number);
+ const allFive=chosen.length===5&&target.every(x=>chosen.includes(x.sentenceIndex));
+ const allEntered=chosen.every(i=>corrections[i].length>12);
+ if(c==='checkCorrections'){
+  const status=el('correctionResult');
+  if(chosen.length!==5){status.textContent='Bitte genau fünf Sätze auswählen. Du hast '+chosen.length+' ausgewählt.';return}
+  if(!allEntered){status.textContent='Schreibe zu jedem markierten Satz eine vollständige Korrektur.';return}
+  const hits=target.filter(x=>chosen.includes(x.sentenceIndex)).length;
+  const evidence='<div class="answer"><b>Du hast '+hits+' von fünf fehlerhaften Sätzen gefunden.</b><p>Kontrolliere anschließend deine Formulierungen anhand der fünf Regeln. Andere grammatisch korrekte Formulierungen sind ebenfalls möglich.</p></div>';
+  status.innerHTML=evidence;
+  return;
+ }
  if(c==='analyzeGrammar')return callAI('grammar');
  if(c==='completeGrammar'){
-  const count=(txt.match(/\S+/g)||[]).length, checked=document.querySelectorAll('.rule-ident:checked').length;
-  const paragraphs=txt.trim().split(/\n\s*\n/).filter(p=>p.trim().length>0);
-  if(checked<5||e.length<100||count<100||paragraphs.length<2){
-    el('grammarStatus').textContent='Bitte alle fünf Regeln markieren, ihre Textstellen erklären und zwei eigene Absätze mit insgesamt mindestens 100 Wörtern schreiben (Absätze durch eine Leerzeile trennen).';
-    return;
-  }state.completed[week+':'+t.id]={date:new Date().toISOString(),kind:'grammar',status:'Textarbeit dokumentiert; keine automatische Meisterung'};save();el('grammarStatus').textContent='Ausarbeitung gespeichert. Die Beherrschung der Regeln wird erst nach überprüften Texten ausgewiesen.';return}
- el('grammarStatus').textContent='Entwurf in diesem Browser gespeichert.';return}
+  const count=(txt.match(/\S+/g)||[]).length;
+  const paragraphs=txt.split(/\n\s*\n/).filter(x=>x.trim().length>0);
+  if(!allFive||!allEntered||count<120||count>200||paragraphs.length!==2){
+   el('grammarStatus').textContent='Noch nicht vollständig: Wähle die fünf fehlerhaften Sätze, korrigiere jeden vollständig und schreibe genau zwei Absätze mit insgesamt 120–200 Wörtern. Du hast derzeit '+count+' Wörter.';
+   return;
+  }
+  state.completed[key]={date:new Date().toISOString(),kind:'grammar',status:'Textarbeit dokumentiert; Korrekturen noch nicht fachlich geprüft'};
+  save();
+  el('grammarStatus').textContent='Ausarbeitung gespeichert. Die Korrekturen müssen noch fachlich oder durch die KI überprüft werden, bevor eine Regel als beherrscht gilt.';
+  return;
+ }
+ el('grammarStatus').textContent='Zwischenstand auf diesem Gerät gespeichert.';
+ return;
+}
  if(c==='startWriting'){if(state.deadline){alert('Eine Schreibzeit läuft noch.');return}state.deadline=Date.now()+40*60000;state.writingActive=week+':'+selectedExercise;save();return render()}
  if(c==='finishWriting'){if(!confirm('Schreibzeit jetzt beenden?'))return;const k=state.writingActive||week+':'+selectedExercise;state.completed[k]={date:new Date().toISOString(),kind:'writing',status:'Handschrift fertig; Feedback offen'};state.attempts.push({key:k,date:new Date().toISOString()});state.deadline=null;state.writingActive=null;save();return goto('review')}
  if(c==='resetTimer'){if(!confirm('Laufenden Timer zurücksetzen?'))return;state.deadline=null;state.writingActive=null;save();return render()}
