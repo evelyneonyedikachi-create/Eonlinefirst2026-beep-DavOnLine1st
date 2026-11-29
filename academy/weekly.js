@@ -98,13 +98,13 @@ function planFor(w){
 const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
-let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false;
+let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false,voiceDiscard=false;
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('Speicherfehler: Bitte Daten exportieren.')}};
 const btn=(txt,cmd,main=false)=>'<button class="btn'+(main?' primary':'')+'" data-cmd="'+cmd+'">'+txt+'</button>';
 const box=s=>'<div class="card">'+s+'</div>';
-const fold=(title,body,tone='blue',opened=false,meta='')=>'<details class="study-fold tone-'+tone+'"'+(opened?' open':'')+'><summary><span class="fold-heading">'+title+'</span>'+(meta?'<span class="fold-meta">'+meta+'</span>':'')+'</summary><div class="fold-content">'+body+'</div></details>';
+const fold=(title,body,tone='blue',opened=false,meta='')=>'<details class="study-fold tone-'+tone+'"'+((opened||title.startsWith('Regeln und Beispiele')||title.startsWith('Wöchentliche Schreibaufträge')||title.startsWith('1 · Seiten hochladen'))?' open':'')+'><summary><span class="fold-heading">'+title+'</span>'+(meta?'<span class="fold-meta">'+meta+'</span>':'')+'</summary><div class="fold-content">'+body+'</div></details>';
 const hero=(label,title,sub)=>'<div class="eyebrow">'+label+'</div><h1 class="title">'+title+'</h1><p class="intro">'+sub+'</p>';
 const get=(w,id)=>planFor(w).find(x=>x.id===id);
 const done=(w,id)=>!!state.completed[w+':'+id];
@@ -132,7 +132,7 @@ function render(){
  if(el('scanUpload'))el('scanUpload').onchange=e=>{scans=Array.from(e.target.files||[]);el('fileNames').textContent=scans.map(x=>x.name).join(' · ')||'Keine Dateien ausgewählt'};
  if(el('importProgress'))el('importProgress').onchange=importProgress;
  if(page==='oral'&&el('voiceFile'))el('voiceFile').onchange=e=>{const file=e.target.files?.[0];if(file)setVoiceBlob(file)};
- if(el('oralTopic'))el('oralTopic').onchange=e=>{state.oralTopic=Number(e.target.value);save();render()};
+ if(el('oralTopic'))el('oralTopic').onchange=e=>{if(voiceRecording){stopVoiceRecording();}state.oralTopic=Number(e.target.value);clearVoiceFile();save();render()};
  if(page==='writing')tick();
  if(page==='oral')tickOral();
 }
@@ -180,11 +180,11 @@ function writing(){
  let t=get(week,selectedExercise);if(!t||t.kind!=='writing'){selectedExercise='w1';t=get(week,'w1')}
  const active=state.writingActive;const running=state.deadline&&active===week+':'+t.id;
  return hero('Schreibwerkstatt','Schreiben wie in der Schule.','Wähle deine Textsorte und den aktuellen Wochenauftrag. Der Timer gehört zur Aufgabe, nicht zu einem eigenen Menüpunkt.')+
- box('<div class="section-head"><h2>Wöchentliche Schreibaufträge</h2>'+weekHeader()+'</div><div class="tabbar">'+planFor(week).filter(x=>x.kind==='writing').map(x=>'<button class="tab'+(x.id===selectedExercise?' selected':'')+'" data-cmd="choose:'+x.id+'">'+x.day+': '+esc(x.writing.kind)+'</button>').join('')+'</div>')+
- box('<div class="section-head"><h2>'+esc(t.title)+'</h2><span class="tag">'+t.writing.range+' Wörter</span></div><p class="source">'+esc(t.writing.prompt)+'</p><details><summary>Textsorten-Hilfe · '+esc(t.writing.kind)+'</summary><p class="muted">'+(t.writing.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument und Begründung → Beispiel → Gegenargument → Fazit.')+'</p></details><p class="muted small">Weitere Textsorten können später über den Aufgabenkatalog ergänzt werden, ohne das Training umzubauen.</p>')+
- box('<h2>Deine 40 Minuten</h2><div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Keine KI-Musterantwort während der Schreibzeit. Nach Ablauf kannst du deinen Text scannen.</p><div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div><div class="notice" style="margin-top:16px">Der Countdown läuft nach einer normalen Seitenaktualisierung weiter. Die Sitzung wird nach dem Ende lokal dokumentiert; eine schulische Bewertung erfolgt dadurch noch nicht.</div>')+
+ fold('Wöchentliche Schreibaufträge','<div class="section-head"><h2>Aufgaben auswählen</h2>'+weekHeader()+'</div><div class="tabbar">'+planFor(week).filter(x=>x.kind==='writing').map(x=>'<button class="tab'+(x.id===selectedExercise?' selected':'')+'" data-cmd="choose:'+x.id+'">'+x.day+': '+esc(x.writing.kind)+'</button>').join('')+'</div>')+
+ fold('Aufgabe und Aufbau','<div class="section-head"><h2>'+esc(t.title)+'</h2><span class="tag">'+t.writing.range+' Wörter</span></div><p class="source">'+esc(t.writing.prompt)+'</p><details><summary>Textsorten-Hilfe · '+esc(t.writing.kind)+'</summary><p class="muted">'+(t.writing.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument und Begründung → Beispiel → Gegenargument → Fazit.')+'</p></details><p class="muted small">Weitere Textsorten können später über den Aufgabenkatalog ergänzt werden, ohne das Training umzubauen.</p>')+
+ fold('40-Minuten-Schreibzeit','<div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Keine KI-Musterantwort während der Schreibzeit. Nach Ablauf kannst du deinen Text scannen.</p><div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div><div class="notice" style="margin-top:16px">Der Countdown läuft nach einer normalen Seitenaktualisierung weiter. Die Sitzung wird nach dem Ende lokal dokumentiert; eine schulische Bewertung erfolgt dadurch noch nicht.</div>')+
  
- box('<h2>Danach: Scan und Korrektur</h2><p class="muted">Die KI kann überprüfen, ob Regeln aus der Grammatikwerkstatt in deinem Aufsatz fehlen oder falsch angewendet wurden.</p><div class="actions">'+btn('Scan und Korrektur öffnen →','go:review')+'</div>');
+ fold('Danach: Scan und Korrektur','<p class="muted">Die KI kann überprüfen, ob Regeln aus der Grammatikwerkstatt in deinem Aufsatz fehlen oder falsch angewendet wurden.</p><div class="actions">'+btn('Scan und Korrektur öffnen →','go:review')+'</div>');
 }
 
 function oral(){
@@ -213,9 +213,9 @@ function voiceReportHtml(data){
 }
 function review(){
  return hero('Fehler verstehen','Scan & Korrektur','Prüfe die Transkription deiner Handschrift. Die KI gibt Hinweise zu Grammatik und Textstruktur; zuerst versuchst du selbst zu korrigieren.')+
- box('<h2>1 · Seiten hochladen</h2><p class="muted small">PDF/JPG/PNG · maximal 2 MB pro Datei, 3 MB insgesamt. Die Scans verlassen dein Gerät erst, wenn du die KI-Analyse startest.</p><input id="scanUpload" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"><p id="fileNames" class="small muted">'+esc(scans.map(f=>f.name).join(' · ')||'Keine Dateien ausgewählt')+'</p><div class="notice">Entferne vor der KI-Analyse Namen, Schule oder andere persönliche Angaben. Der externe Anbieter verarbeitet die übermittelten Seiten; die App speichert keine Scans in einer zentralen Schülerdatenbank.</div><div class="actions">'+btn('Handschrift transkribieren','scan',true)+'</div><p id="scanStatus" class="status"></p>')+
- box('<h2>2 · Text überprüfen</h2><label for="transcript">Transkription bearbeiten</label><textarea id="transcript" rows="10" placeholder="Hier erscheint die erkannte Handschrift; du kannst deinen Text auch selbst einfügen.">'+esc(transcription)+'</textarea><div class="actions">'+btn('Geführtes Feedback anfordern','reviewText',true)+'</div><p id="reviewStatus" class="status"></p>')+
- box('<h2>3 · Feedback und Verbesserungen</h2><div id="reportArea">'+(aiReport?reportHTML(aiReport):'<p class="muted">Noch keine Analyse vorhanden.</p>')+'</div>');
+ fold('1 · Seiten hochladen','<p class="muted small">PDF/JPG/PNG · maximal 2 MB pro Datei, 3 MB insgesamt. Die Scans verlassen dein Gerät erst, wenn du die KI-Analyse startest.</p><input id="scanUpload" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"><p id="fileNames" class="small muted">'+esc(scans.map(f=>f.name).join(' · ')||'Keine Dateien ausgewählt')+'</p><div class="notice">Entferne vor der KI-Analyse Namen, Schule oder andere persönliche Angaben. Der externe Anbieter verarbeitet die übermittelten Seiten; die App speichert keine Scans in einer zentralen Schülerdatenbank.</div><div class="actions">'+btn('Handschrift transkribieren','scan',true)+'</div><p id="scanStatus" class="status"></p>')+
+ fold('2 · Transkription überprüfen','<label for="transcript">Transkription bearbeiten</label><textarea id="transcript" rows="10" placeholder="Hier erscheint die erkannte Handschrift; du kannst deinen Text auch selbst einfügen.">'+esc(transcription)+'</textarea><div class="actions">'+btn('Geführtes Feedback anfordern','reviewText',true)+'</div><p id="reviewStatus" class="status"></p>')+
+ fold('3 · Feedback und Verbesserungen','<div id="reportArea">'+(aiReport?reportHTML(aiReport):'<p class="muted">Noch keine Analyse vorhanden.</p>')+'</div>');
 }
 function reportHTML(r){
  const issues=Array.isArray(r.issues)?r.issues:[];
@@ -230,12 +230,12 @@ function progress(){
  const improve=Object.entries(state.mastery).filter(([k,v])=>v.passes>0&&v.missed>0);
  return hero('Mein Lernstand','Was du bereits kannst.','Deine Stärken werden nur aus tatsächlicher überprüfter Textarbeit abgeleitet. Ein abgeschlossenes Arbeitsblatt allein bedeutet noch keine Grammatikbeherrschung.')+
  '<div class="three">'+box('<div class="muted small">Dokumentierte Aufgaben</div><div class="big-number">'+Object.keys(state.completed).length+'</div>')+box('<div class="muted small">Schreibversuche</div><div class="big-number">'+state.attempts.length+'</div>')+box('<div class="muted small">Offene Aufgaben</div><div class="big-number">'+missed.reduce((s,v)=>s+v.missing.length,0)+'</div>')+'</div>'+
- box('<h2>Verlässlich angewendete Regeln</h2>'+(master.length?master.map(([i,v])=>'<span class="tag" style="margin:5px">'+esc(grammarRules[+i][0])+'</span>').join(''):'<p class="muted">Noch keine wiederholt überprüften Regeln. Dieses Feld wird mit tatsächlichem Feedback gefüllt.</p>'))+
- box('<h2>Wiederholungsziele</h2>'+(improve.length?improve.map(([i,v])=>'<div class="task">'+esc(grammarRules[+i][0])+' · '+v.missed+' × im späteren Schreiben unsicher</div>').join(''):'<p class="muted">Noch keine zuverlässig erkannten Schwächen aus späteren Texten.</p>'))+
- box('<h2>Aufgaben aus Vorwochen</h2>'+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
- box('<h2>Datensicherung</h2><p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
+ fold('Verlässlich angewendete Regeln',''+(master.length?master.map(([i,v])=>'<span class="tag" style="margin:5px">'+esc(grammarRules[+i][0])+'</span>').join(''):'<p class="muted">Noch keine wiederholt überprüften Regeln. Dieses Feld wird mit tatsächlichem Feedback gefüllt.</p>'))+
+ fold('Wiederholungsziele',''+(improve.length?improve.map(([i,v])=>'<div class="task">'+esc(grammarRules[+i][0])+' · '+v.missed+' × im späteren Schreiben unsicher</div>').join(''):'<p class="muted">Noch keine zuverlässig erkannten Schwächen aus späteren Texten.</p>'))+
+ fold('Aufgaben aus Vorwochen',''+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
+ fold('Datensicherung','<p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
 }
-function goto(p){if(page==='oral'&&p!=='oral'&&voiceRecording)stopVoiceRecording();page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
+function goto(p){if(page==='oral'&&p!=='oral'&&voiceRecording)stopVoiceRecording(true);page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
 function taskOpen(w,id){week=w;selectedExercise=id;ruleOpen=0;goto(id[0]==='g'?'grammar':'writing')}
 function tick(){
  if(!el('timer'))return;
@@ -254,7 +254,8 @@ function setVoiceBlob(blob){
  clearVoiceFile();voiceBlob=blob;voiceUrl=URL.createObjectURL(blob);
  if(page==='oral')render();
 }
-function stopVoiceRecording(){
+function stopVoiceRecording(discard=false){
+ voiceDiscard=discard;
  if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop();
  else if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;}
  voiceRecording=false;
@@ -277,11 +278,11 @@ async function startVoiceRecording(){
  recorder.onerror=()=>{voiceRecording=false;stream.getTracks().forEach(t=>t.stop());const status=el('recordStatus');if(status)status.textContent='Die Aufnahme ist fehlgeschlagen.';};
  recorder.onstop=()=>{
   stream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecording=false;
-  if(chunks.length){const blob=new Blob(chunks,{type:recorder.mimeType||chunks[0].type||'audio/webm'});setVoiceBlob(blob)}
+  if(chunks.length&&!voiceDiscard){const blob=new Blob(chunks,{type:recorder.mimeType||chunks[0].type||'audio/webm'});setVoiceBlob(blob)}
   else if(page==='oral')render();
  };
  recorder.start(1000);
- state.oralActive='topic:'+(state.oralTopic||0);
+ voiceDiscard=false;state.oralActive='topic:'+(state.oralTopic||0);
  state.oralDeadline=Date.now()+120000;save();render();
  }catch(err){voiceRecording=false;if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}const status=el('recordStatus');if(status)status.textContent='Mikrofonzugriff nicht möglich. Prüfe die Browserberechtigung oder nutze eine Datei.';}
 }
@@ -429,9 +430,9 @@ function command(c){
 }
  if(c==='recordStart')return startVoiceRecording();
  if(c==='recordStop'){stopVoiceRecording();return}
- if(c==='recordDelete'){stopVoiceRecording();clearVoiceFile();if(page==='oral')render();return}
+ if(c==='recordDelete'){stopVoiceRecording(true);clearVoiceFile();if(page==='oral')render();return}
  if(c==='voiceAnalyze')return analyzeVoice();
- if(c==='voiceRetry'){stopVoiceRecording();clearVoiceFile();return startVoiceRecording()}
+ if(c==='voiceRetry'){stopVoiceRecording(true);clearVoiceFile();return startVoiceRecording()}
  if(c==='voiceSaveReport'){if(!voiceReport)return;state.oralReports=state.oralReports||[];state.oralReports.push({topic:writingTopics[state.oralTopic||0].title,date:new Date().toISOString(),report:voiceReport});save();alert('Nur das Textfeedback wurde lokal gespeichert – keine Tonaufnahme.');return}
  if(c==='startOral'){if(state.oralDeadline&&Date.now()<state.oralDeadline){alert('Ein mündlicher Timer läuft bereits.');return}state.oralActive='topic:'+(state.oralTopic||0);state.oralDeadline=Date.now()+120000;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Jetzt frei sprechen – zwei Minuten lang.';return}
  if(c==='resetOral'){state.oralDeadline=null;state.oralActive=null;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Timer bereit. Du kannst erneut starten.';return}
