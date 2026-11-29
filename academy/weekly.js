@@ -88,9 +88,9 @@ function planFor(w){
  const a=themes[(w*3)%themes.length],b=themes[(w*3+1)%themes.length],c=themes[(w*3+2)%themes.length];
  const wt=writingTopics[w%writingTopics.length];
  return [
- {id:'g1',day:'Montag',kind:'grammar',title:'Textanalyse: '+a.title,theme:a,rules:rulesFor(w,0)},
- {id:'g2',day:'Mittwoch',kind:'grammar',title:'Textanalyse: '+b.title,theme:b,rules:rulesFor(w,1)},
- {id:'g3',day:'Freitag',kind:'grammar',title:'Textanalyse: '+c.title,theme:c,rules:rulesFor(w,2)},
+ {id:'g1',day:'Montag',kind:'grammar',title:'Textanalyse: '+a.title,theme:a,rules:mistakeSets[themes.indexOf(a)].map(row=>row[1])},
+ {id:'g2',day:'Mittwoch',kind:'grammar',title:'Textanalyse: '+b.title,theme:b,rules:mistakeSets[themes.indexOf(b)].map(row=>row[1])},
+ {id:'g3',day:'Freitag',kind:'grammar',title:'Textanalyse: '+c.title,theme:c,rules:mistakeSets[themes.indexOf(c)].map(row=>row[1])},
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
