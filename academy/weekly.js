@@ -95,7 +95,7 @@ function planFor(w){
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],feedback:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{}});
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 const el=id=>document.getElementById(id);
@@ -108,7 +108,7 @@ const get=(w,id)=>planFor(w).find(x=>x.id===id);
 const done=(w,id)=>!!state.completed[w+':'+id];
 const overdue=()=>{const arr=[];for(let i=0;i<currentWeek;i++){const missing=planFor(i).filter(x=>!done(i,x.id));if(missing.length)arr.push({week:i,missing})}return arr};
 function nav(){
- const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['writing','▤','Schreibwerkstatt'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte'],['feedback','✉','App verbessern']];
+ const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['writing','▤','Schreibwerkstatt'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte']];
  el('menu').innerHTML=items.map(n=>'<button class="nav'+(page===n[0]?' active':'')+'" data-nav="'+n[0]+'"><span>'+n[1]+'</span>'+n[2]+'</button>').join('');
 }
 function render(){
@@ -118,7 +118,6 @@ function render(){
  if(page==='writing')out=writing();
  if(page==='review')out=review();
  if(page==='progress')out=progress();
- if(page==='feedback')out=feedbackPage();
  el('app').innerHTML=out+'<div class="footer">OnlineFirst · Private Lerninitiative · Die Bewertung durch KI ersetzt keine Lehrkraft.</div>';
  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
  document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
@@ -200,28 +199,6 @@ function progress(){
  box('<h2>Aufgaben aus Vorwochen</h2>'+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
  box('<h2>Datensicherung</h2><p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
 }
-function feedbackPage(){
- const last=state.feedback.slice().reverse();
- return hero('Hilf, die App zu verbessern','Was soll sich ändern?','Neue Themen aus der Schule, zusätzliche Grammatikübungen oder Wünsche zur App kannst du hier direkt an OnlineFirst senden.')+
- box('<h2>Dein Verbesserungsvorschlag</h2><div class="field"><label for="feedbackType">Worum geht es?</label><select id="feedbackType"><option>Neues Thema im Unterricht</option><option>Mehr Grammatikübungen</option><option>Mehr Schreibaufgaben</option><option>Fehler in der App</option><option>Sonstige Verbesserung</option></select></div><div class="field"><label for="feedbackMessage">Dein Vorschlag</label><textarea id="feedbackMessage" rows="6" maxlength="2000" placeholder="Zum Beispiel: In der Schule lernen wir gerade Textanalyse. Bitte fügt passende Aufgaben hinzu."></textarea></div><div class="hidden" aria-hidden="true"><label for="feedbackWebsite">Website (leer lassen)</label><input id="feedbackWebsite" type="text" autocomplete="off" tabindex="-1"></div><div class="actions">'+btn('Vorschlag per E-Mail senden','sendFeedback',true)+'</div><p id="feedbackStatus" role="status" aria-live="polite" class="status"></p><p class="muted small">Der Vorschlag wird nur nach einem erfolgreichen E-Mail-Versand als versendet markiert. Bitte keine persönlichen Daten oder Schülerarbeiten in das Textfeld schreiben. Die Nachricht wird an onlinefirst2026@gmail.com gesendet, sobald der E-Mail-Dienst konfiguriert ist.</p>')+
- box('<h2>Gesendete Vorschläge auf diesem Gerät</h2>'+(last.length?last.map(f=>'<div class="task"><b>'+esc(f.category)+'</b><p>'+esc(f.message)+'</p><span class="muted small">'+esc(f.date)+'</span></div>').join(''):'<p class="muted">Noch keine erfolgreich versendeten Vorschläge.</p>'));
-}
-async function sendFeedback(){
- const category=el('feedbackType')?.value||'',message=el('feedbackMessage')?.value?.trim()||'',honeypot=el('feedbackWebsite')?.value||'';
- const status=el('feedbackStatus');
- if(message.length<10||message.length>2000){status.textContent='Bitte einen konkreten Vorschlag von 10 bis 2000 Zeichen eingeben.';return}
- status.textContent='E-Mail wird versendet …';
- try{
-  const res=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category,message,website:honeypot})});
-  const data=await res.json();
-  if(!res.ok||!data.sent)throw Error(data.error||'Die E-Mail wurde nicht bestätigt.');
-  state.feedback.push({category,message,date:new Date().toLocaleString('de-AT'),status:'sent'});
-  save();
-  render();
-  el('feedbackStatus').textContent='Dein Vorschlag wurde an OnlineFirst gesendet. Vielen Dank!';
- }catch(error){status.textContent='Nicht gesendet: '+error.message+' Bitte den Text behalten und später erneut versuchen.'}
-}
-
 function goto(p){page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
 function taskOpen(w,id){week=w;selectedExercise=id;ruleOpen=0;goto(id[0]==='g'?'grammar':'writing')}
 function tick(){
@@ -359,7 +336,6 @@ function command(c){
  if(c==='scan')return callAI('scan');
  if(c==='reviewText')return callAI('review');
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
- if(c==='sendFeedback')return sendFeedback();
  if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
 }
