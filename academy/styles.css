@@ -148,3 +148,19 @@ body.mobile-preview .metric-card strong{font-size:22px}
 body.mobile-preview .metric-card span,body.mobile-preview .metric-card small{font-size:10px}
 body.mobile-preview .study-fold .fold-content{padding:12px}
 body.mobile-preview .study-fold>summary{padding:13px}
+
+/* Evidence-based vocabulary coach */
+.vocab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:15px 0}
+.vocab-card{border:1px solid #dfe8f3;border-radius:13px;padding:17px;background:#fff}
+.vocab-card .section-head{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap}
+.vocab-card .section-head b{font-size:19px;color:#173b70}
+.vocab-card .section-head .tag{font-size:10px}
+.vocab-alts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.vocab-alts button{font-size:12px}
+.vocab-compare{padding:12px 14px;background:#f6f9fe;border-radius:10px;margin:11px 0;font-size:13px;line-height:1.65}
+.vocab-compare p{margin:7px 0}
+.vocab-goal{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #e8edf4;padding:10px 0}
+.vocab-goal .btn{font-size:12px;padding:7px 10px}
+@media(max-width:820px){.vocab-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.vocab-card{padding:13px}.vocab-card .section-head b{font-size:17px}.vocab-compare{padding:10px}.vocab-goal{flex-wrap:wrap}}
+body.mobile-preview .vocab-grid{grid-template-columns:1fr}
