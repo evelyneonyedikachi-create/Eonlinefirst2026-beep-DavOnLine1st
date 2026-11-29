@@ -176,21 +176,51 @@ function markRules(r){
  const all=[...hits.map(x=>[x,true]),...misses.map(x=>[x,false])];
  for(const [name,pass] of all){let id=grammarRules.findIndex(x=>x[0].toLowerCase()===String(name).toLowerCase());if(id<0)continue;const old=state.mastery[id]||{passes:0,missed:0};old[pass?'passes':'missed']++;state.mastery[id]=old}save();
 }
+
+async function fileToBase64(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result).split(',')[1]);
+  reader.onerror=reject;
+  reader.readAsDataURL(file);
+ });
+}
 async function callAI(mode){
  const status=el(mode==='scan'?'scanStatus':mode==='grammar'?'grammarStatus':'reviewStatus');
- const text=mode==='review'?el('transcript').value.trim():mode==='grammar'?el('ownText').value.trim():'';
+ const userText=mode==='review'?el('transcript').value.trim():mode==='grammar'?el('ownText').value.trim():'';
  if(mode==='scan'&&!scans.length){status.textContent='Bitte zuerst Seiten auswählen.';return}
- if(mode!=='scan'&&text.length<80){status.textContent='Für eine sinnvolle Korrektur ist mehr zusammenhängender Text nötig.';return}
- if(scans.some(f=>f.size>2e6)||scans.reduce((s,f)=>s+f.size,0)>3e6){status.textContent='Bitte die Scans auf maximal 2 MB je Datei und 3 MB insgesamt verkleinern.';return}
+ if(mode!=='scan'&&userText.length<80){status.textContent='Für eine sinnvolle Korrektur ist mehr zusammenhängender Text nötig.';return}
+ if(scans.some(f=>f.size>2000000)||scans.reduce((sum,f)=>sum+f.size,0)>3000000){
+  status.textContent='Bitte Scans auf maximal 2 MB je Datei und 3 MB insgesamt verkleinern.';return;
+ }
  status.textContent='Anfrage wird verarbeitet …';
  try{
- const docs=mode==='scan'?await Promise.all(scans.map(async f=>({name:f.name,mimeType:f.type,base64:await new Promise((ok,bad)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(',')[1]);reader.onerror=bad;reader.readAsDataURL(f)})})):[];
- const t=get(week,selectedExercise),rules=t?.rules?.map(i=>grammarRules[i][0])||[];
- const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:mode==='scan'?'scan':'review',text,files:docs,task:{title:t?.title||'Schreibarbeit',type:t?.kind||'writing',rules}})});
- const data=await response.json();if(!response.ok)throw Error(data.error||'KI-Anfrage fehlgeschlagen');
- if(mode==='scan'){transcription=data.transcription||'';el('transcript').value=transcription;status.textContent='Transkription bereit. Prüfe jede unklare Stelle und korrigiere die Erkennung.'}
- else{aiReport=data;markRules(data);if(mode==='review'){el('reportArea').innerHTML=reportHTML(data);el('reportArea').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd))}status.textContent='Feedback fertig. Gute Regeln und Wiederholungsziele sind nun im Dashboard ersichtlich.'}
- }catch(e){status.textContent='Keine KI-Analyse möglich: '+e.message+'. Es wurde keine Bewertung vorgetäuscht.'}
+  let uploaded=[];
+  if(mode==='scan'){
+   for(const file of scans)uploaded.push({name:file.name,mimeType:file.type,base64:await fileToBase64(file)});
+  }
+  const selected=get(week,selectedExercise);
+  const ruleNames=selected&&selected.rules?selected.rules.map(i=>grammarRules[i][0]):[];
+  const payload={mode:mode==='scan'?'scan':'review',text:userText,files:uploaded,task:{title:selected?selected.title:'Schreibarbeit',type:selected?selected.kind:'writing',rules:ruleNames}};
+  const response=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'KI-Anfrage fehlgeschlagen');
+  if(mode==='scan'){
+   transcription=data.transcription||'';
+   el('transcript').value=transcription;
+   status.textContent='Transkription bereit. Bitte alle unklaren Stellen prüfen.';
+  }else{
+   aiReport=data;
+   markRules(data);
+   if(mode==='review'){
+    el('reportArea').innerHTML=reportHTML(data);
+    el('reportArea').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
+   }
+   status.textContent='Feedback fertig. Wiederholungsziele im Dashboard aktualisiert.';
+  }
+ }catch(error){
+  status.textContent='Keine KI-Analyse möglich: '+error.message+'. Es wurde keine Bewertung erfunden.';
+ }
 }
 function command(c){
  if(c.startsWith('go:'))return goto(c.slice(3));
