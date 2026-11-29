@@ -74,7 +74,7 @@ function session(){
 }
 function feedback(){
  return head('Geführte Korrektur','Meine Korrekturen','Erst Transkription kontrollieren. Danach erhältst du Hinweise, aber nicht sofort eine vollständige Musterlösung.')+
- card('<h2>1 · Handschrift hochladen</h2><p class="muted small">PDF/JPG/PNG, max. 8 MB pro Datei. Der Scan wird nur für die angeforderte KI-Analyse übertragen; er wird nicht in deinem lokalen Fortschritt abgelegt.</p><label for="fileUpload">Dateien auswählen</label><input id="fileUpload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><p class="small muted" id="fileInfo">'+esc(files.map(f=>f.name).join(' • ')||'Keine Datei gewählt')+'</p><div class="notice">Bitte vor dem Hochladen Namen, Schulangaben und andere persönliche Daten abdecken. Die KI kann sich irren.</div><div class="actions">'+button('Handschrift analysieren','scan',true)+'</div><p id="scanStatus" class="status" aria-live="polite"></p>')+
+ card('<h2>1 · Handschrift hochladen</h2><p class="muted small">PDF/JPG/PNG, max. 2 MB je Datei und insgesamt 3 MB. Der Scan wird nur für die angeforderte KI-Analyse übertragen; er wird nicht in deinem lokalen Fortschritt abgelegt.</p><label for="fileUpload">Dateien auswählen</label><input id="fileUpload" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><p class="small muted" id="fileInfo">'+esc(files.map(f=>f.name).join(' • ')||'Keine Datei gewählt')+'</p><div class="notice">Bitte vor dem Hochladen Namen, Schulangaben und andere persönliche Daten abdecken. Die KI kann sich irren.</div><div class="actions">'+button('Handschrift analysieren','scan',true)+'</div><p id="scanStatus" class="status" aria-live="polite"></p>')+
  card('<h2>2 · Transkription überprüfen</h2><p class="muted small">Kontrolliere, ob die KI deine Handschrift richtig gelesen hat. Du kannst auch selbst einen Text eingeben.</p><textarea id="transcript" rows="9" placeholder="Die erkannte Handschrift erscheint hier …">'+esc(transcription)+'</textarea><div class="actions">'+button('Geführte Fehleranalyse','review',true)+'</div><p class="status" id="reviewStatus" aria-live="polite"></p>')+
  card('<h2>3 · Deine Fehler verbessern</h2><div id="reportBox">'+(report?reportHtml(report):'<p class="muted">Noch keine Analyse vorhanden.</p>')+'</div>');
 }
@@ -93,7 +93,7 @@ function record(status){state.attempts.push({title:chosen().title,date:new Date(
 async function api(mode){
  const status=el(mode==='scan'?'scanStatus':'reviewStatus');
  if(mode==='scan'&&!files.length){status.textContent='Wähle zuerst eine Datei.';return}
- if(files.some(f=>f.size>8e6)){status.textContent='Maximal 8 MB je Datei.';return}
+ if(files.some(f=>f.size>2e6)||files.reduce((n,f)=>n+f.size,0)>3e6){status.textContent='Bitte Scans verkleinern: 2 MB je Datei, 3 MB insgesamt.';return}
  const text=mode==='review'?(el('transcript').value||''):'';
  if(mode==='review'&&!text.trim()){status.textContent='Füge zuerst die Transkription ein.';return}
  status.textContent='Analyse läuft …';
