@@ -82,3 +82,15 @@ body.mobile-preview .source{padding:15px}
  textarea{min-height:130px}
  .correction-row textarea{min-height:70px}
 }
+
+/* Optional oral speaking practice */
+.oral-panel{margin:0;padding:0;border:1px solid #dfe8f4;border-radius:15px;background:white;overflow:hidden}
+.oral-panel>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;padding:19px 23px;font-size:17px;font-weight:750;cursor:pointer}
+.oral-panel>summary::-webkit-details-marker{display:none}
+.oral-panel>summary:after{content:"⌄";color:#5a6f8b;margin-left:auto}
+.oral-panel[open]>summary:after{content:"⌃"}
+.oral-inside{padding:0 22px 22px;border-top:1px solid #e7edf5}
+.oral-inside>.muted{line-height:1.6}
+.oral-question{margin-top:16px;padding:18px;font-size:16px;line-height:1.65}
+.oral-clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:35px;color:#2558a9;letter-spacing:-.03em;margin-top:18px}
+@media(max-width:700px){.oral-panel>summary{padding:16px;font-size:15px}.oral-inside{padding:0 16px 18px}.oral-clock{font-size:30px}}
