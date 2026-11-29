@@ -98,6 +98,7 @@ function planFor(w){
 const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
+let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false;
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('Speicherfehler: Bitte Daten exportieren.')}};
@@ -130,6 +131,7 @@ function render(){
  }
  if(el('scanUpload'))el('scanUpload').onchange=e=>{scans=Array.from(e.target.files||[]);el('fileNames').textContent=scans.map(x=>x.name).join(' · ')||'Keine Dateien ausgewählt'};
  if(el('importProgress'))el('importProgress').onchange=importProgress;
+ if(page==='oral'&&el('voiceFile'))el('voiceFile').onchange=e=>{const file=e.target.files?.[0];if(file)setVoiceBlob(file)};
  if(el('oralTopic'))el('oralTopic').onchange=e=>{state.oralTopic=Number(e.target.value);save();render()};
  if(page==='writing')tick();
  if(page==='oral')tickOral();
@@ -189,10 +191,25 @@ function oral(){
  const topic=Number.isInteger(state.oralTopic)?Math.min(Math.max(0,state.oralTopic),writingTopics.length-1):0;
  const current=writingTopics[topic],key='topic:'+topic;
  const isActive=state.oralDeadline&&state.oralActive===key;
- return hero('Sprechtraining · freiwillig','Mündliches 2-Minuten-Training','Wähle ein Thema, überlege dir eine klare Position und sprich zwei Minuten frei. Keine weitere Wochenpflicht und keine verpflichtende Aufnahme.')+
- box('<div class="section-head"><h2>1 · Thema auswählen</h2><span class="tag">ca. 2 Min.</span></div><div class="field"><label for="oralTopic">Thema der mündlichen Übung</label><select id="oralTopic">'+writingTopics.map((w,i)=>'<option value="'+i+'"'+(i===topic?' selected':'')+'>'+esc(w.kind+' · '+w.title)+'</option>').join('')+'</select></div><p class="source oral-question">'+esc(oralPrompts[topic]||'Begründe deine eigene Meinung und nenne ein konkretes Beispiel.')+'</p>')+
- box('<h2>2 · Frei sprechen</h2><p class="muted">Erkläre zunächst deine Meinung. Begründe sie mit zwei Argumenten und schließe mit einer kurzen Zusammenfassung. Sprich möglichst ohne abzulesen.</p><div class="oral-clock" id="oralClock">02:00</div><div class="actions">'+btn(isActive?'Timer läuft':'2 Minuten starten','startOral',true)+btn('Timer zurücksetzen','resetOral')+btn('Übung abgeschlossen','finishOral')+'</div><p id="oralStatus" class="status" role="status" aria-live="polite">'+(state.oralDone?.[key]?'✓ Dieses Thema wurde bereits geübt.':'Nutze die zwei Minuten, um deine Gedanken zusammenhängend auszusprechen.')+'</p>')+
- box('<h2>3 · Selbstreflexion</h2><p class="muted">Beantworte für dich: War mein Standpunkt klar? Habe ich zwei Gründe genannt? Waren meine Sätze vollständig? Habe ich einen verständlichen Schluss formuliert?</p><div class="notice">Aktuell wird keine Stimme aufgenommen oder hochgeladen. Eine spätere Audio-Korrektur müsste ausdrücklich gestartet werden und die Datenverarbeitung verständlich erklären.</div>');
+ const preview=voiceBlob?'<div class="voice-preview"><audio controls preload="metadata" src="'+esc(voiceUrl)+'"></audio><p class="small muted">Diese Audiodatei liegt nur vorübergehend in deinem Browser. Nach dem Neuladen muss sie neu aufgenommen werden.</p></div>':'<p class="muted small">Noch keine Aufnahme. Das Mikrofon wird nur nach deinem Klick aktiviert.</p>';
+ return hero('Sprechtraining · freiwillig','Mündliches Training','Sprich zwei Minuten über ein Schul- oder Schreibthema. Höre dir anschließend deine Aufnahme an und entscheide selbst, ob du eine KI-Korrektur möchtest.')+
+ fold('1 · Thema und Sprechauftrag','<div class="field"><label for="oralTopic">Thema auswählen</label><select id="oralTopic">'+writingTopics.map((w,i)=>'<option value="'+i+'"'+(i===topic?' selected':'')+'>'+esc(w.kind+' · '+w.title)+'</option>').join('')+'</select></div><p class="source oral-question">'+esc(oralPrompts[topic]||'Erkläre deinen Standpunkt mit zwei Argumenten und einem Beispiel.')+'</p><p class="muted small">Tipp: Beginne mit deiner Meinung, begründe sie und schließe mit einem kurzen Fazit.</p>','blue',true,'Thema')+
+ fold('2 · Aufnahme und Wiedergabe','<p class="muted">Das Mikrofon wird erst beim Start eingeschaltet. Deine Aufnahme bleibt im Browser, bis du ausdrücklich eine KI-Analyse anforderst.</p><div class="oral-clock" id="oralClock">02:00</div><div class="actions">'+btn(voiceRecording?'Aufnahme läuft …':'Aufnahme starten','recordStart',true)+btn('Aufnahme stoppen','recordStop')+btn('Aufnahme löschen','recordDelete')+'</div><p class="status" id="recordStatus" role="status">'+(voiceRecording?'Aufnahme läuft – du kannst jederzeit stoppen.':'Noch keine Aufnahme gestartet.')+'</p>'+preview+'<details><summary>Alternativ eine vorhandene Audiodatei auswählen</summary><input id="voiceFile" type="file" accept="audio/webm,audio/mp4,audio/ogg,audio/mpeg,audio/wav,.m4a"></details><div class="divider"></div><div class="actions">'+btn(isActive?'Sprechzeit läuft':'2 Minuten ohne Aufnahme starten','startOral')+btn('Timer zurücksetzen','resetOral')+btn('Übung abgeschlossen','finishOral')+'</div><p id="oralStatus" class="status">'+(state.oralDone?.[key]?'✓ Dieses Thema wurde bereits geübt.':'Diese mündliche Übung ist freiwillig und zählt nicht als zusätzliche Wochenpflicht.')+'</p>','teal',true,'ca. 2 Min.')+
+ fold('3 · Optionale KI-Korrektur','<p class="muted">Die KI kann Grammatik, Satzbau, Wortschatz, Argumentationslogik und Verständlichkeit überprüfen. Akzent und natürliche Denkpausen dürfen nicht pauschal als Fehler gewertet werden.</p><div class="notice">Nur bei Klick auf „Zur KI-Korrektur senden“ wird die Audiodatei über einen geschützten Server an den konfigurierten KI-Anbieter übertragen. Es gibt keine zentrale Speicherung der Aufnahme durch die Akademie. Die Verarbeitung beim KI-Anbieter richtet sich nach dessen Bedingungen.</div><div class="actions">'+btn('Zur KI-Korrektur senden','voiceAnalyze',true)+'</div><p id="voiceStatus" class="status" role="status">'+(voiceBusy?'KI analysiert …':'Sende nur eine Aufnahme, mit deren Übertragung du einverstanden bist.')+'</p><div id="voiceFeedback">'+(voiceReport?voiceReportHtml(voiceReport):'<p class="muted">Noch kein KI-Feedback vorhanden.</p>')+'</div>','amber',!!voiceReport,'Freiwillig')+
+ fold('4 · Selbstreflexion','<p class="muted">War meine Meinung klar? Habe ich zwei nachvollziehbare Gründe genannt? Habe ich verständliche Sätze formuliert? Ist mein Fazit erkennbar?</p>','slate',false,'Checkliste');
+}
+function voiceReportHtml(data){
+ const items=Array.isArray(data.improvements)?data.improvements:[];
+ const strengths=Array.isArray(data.strengths)?data.strengths:[];
+ const transcript=String(data.transcript||'').slice(0,8000);
+ return '<div class="voice-report"><div class="notice good"><b>Was gut gelungen ist</b><p>'+ (strengths.length?strengths.map(x=>esc(x)).join(' · '):'Keine verlässliche Einschätzung vorhanden.')+'</p></div>'+
+ '<h3>Verständlichkeit und Aufbau</h3><p>'+esc(data.structure||'Keine Einschätzung verfügbar.')+'</p>'+
+ '<h3>Argumentation und Logik</h3><p>'+esc(data.logic||'Keine Einschätzung verfügbar.')+'</p>'+
+ '<h3>Grammatik und Wortschatz</h3><p>'+esc(data.grammar||'Keine Einschätzung verfügbar.')+'</p>'+
+ (data.fluency?'<h3>Sprachfluss</h3><p>'+esc(data.fluency)+'</p>':'')+
+ (items.length?'<h3>Deine nächsten Verbesserungen</h3>'+items.slice(0,3).map((x,i)=>'<div class="task"><b>'+(i+1)+'. '+esc(x.issue||'Verbesserung')+'</b><p>'+esc(x.reason||'')+'</p><p><b>Versuche es so:</b> '+esc(x.tip||'')+'</p></div>').join(''):'')+
+ '<details><summary>Transkription zur Überprüfung</summary><p class="answer">'+esc(transcript)+'</p><p class="muted small">Die Transkription kann Fehler enthalten. Bei unklaren Passagen sollten keine sicheren Grammatikurteile abgeleitet werden.</p></details>'+
+ '<div class="actions">'+btn('Feedback lokal speichern','voiceSaveReport')+btn('Noch einmal aufnehmen','voiceRetry')+'</div></div>';
 }
 function review(){
  return hero('Fehler verstehen','Scan & Korrektur','Prüfe die Transkription deiner Handschrift. Die KI gibt Hinweise zu Grammatik und Textstruktur; zuerst versuchst du selbst zu korrigieren.')+
@@ -218,13 +235,72 @@ function progress(){
  box('<h2>Aufgaben aus Vorwochen</h2>'+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
  box('<h2>Datensicherung</h2><p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
 }
-function goto(p){page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
+function goto(p){if(page==='oral'&&p!=='oral'&&voiceRecording)stopVoiceRecording();page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
 function taskOpen(w,id){week=w;selectedExercise=id;ruleOpen=0;goto(id[0]==='g'?'grammar':'writing')}
 function tick(){
  if(!el('timer'))return;
  if(!state.deadline){el('timer').textContent='40:00';return}
  const remaining=Math.max(0,state.deadline-Date.now());el('timer').textContent=String(Math.floor(Math.ceil(remaining/1000)/60)).padStart(2,'0')+':'+String(Math.ceil(remaining/1000)%60).padStart(2,'0');
  if(remaining<=0){const key=state.writingActive;state.deadline=null;state.writingActive=null;if(key){state.completed[key]={date:new Date().toISOString(),kind:'writing',status:'Schreibzeit beendet; Bewertung offen'};state.attempts.push({key,date:new Date().toISOString()})}save();render();alert('Schreibzeit beendet. Bitte deine Seiten scannen und korrigieren.')}
+}
+function clearVoiceFile(){
+ if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
+ voiceBlob=null;voiceReport=null;
+}
+function setVoiceBlob(blob){
+ if(!blob){return;}
+ if(blob.size>2400000){alert('Die Audiodatei ist größer als 2,4 MB. Bitte eine kürzere Aufnahme verwenden.');return;}
+ if(!['audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/wav','audio/x-m4a','audio/m4a'].includes((blob.type||'').split(';')[0])){alert('Dieses Audioformat wird nicht unterstützt. Verwende WebM, MP4, M4A, OGG, MP3 oder WAV.');return;}
+ clearVoiceFile();voiceBlob=blob;voiceUrl=URL.createObjectURL(blob);
+ if(page==='oral')render();
+}
+function stopVoiceRecording(){
+ if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop();
+ else if(voiceStream){voiceStream.getTracks().forEach(track=>track.stop());voiceStream=null;}
+ voiceRecording=false;
+}
+async function startVoiceRecording(){
+ if(voiceRecording){alert('Eine Aufnahme läuft bereits.');return;}
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){alert('Dieser Browser unterstützt keine direkte Audioaufnahme. Nutze die Datei-Option oder einen aktuellen Browser über HTTPS.');return;}
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ const types=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+ const mime=types.find(type=>MediaRecorder.isTypeSupported(type));
+ const opts=mime?{mimeType:mime,audioBitsPerSecond:48000}:{audioBitsPerSecond:48000};
+ let recorder;
+ try{recorder=new MediaRecorder(stream,opts)}catch(err){recorder=new MediaRecorder(stream);}
+ if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
+ voiceBlob=null;voiceReport=null;
+ voiceStream=stream;voiceRecorder=recorder;voiceRecording=true;
+ const chunks=[];
+ recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
+ recorder.onerror=()=>{voiceRecording=false;stream.getTracks().forEach(t=>t.stop());const status=el('recordStatus');if(status)status.textContent='Die Aufnahme ist fehlgeschlagen.';};
+ recorder.onstop=()=>{
+  stream.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecording=false;
+  if(chunks.length){const blob=new Blob(chunks,{type:recorder.mimeType||chunks[0].type||'audio/webm'});setVoiceBlob(blob)}
+  else if(page==='oral')render();
+ };
+ recorder.start(1000);
+ state.oralActive='topic:'+(state.oralTopic||0);
+ state.oralDeadline=Date.now()+120000;save();render();
+ }catch(err){voiceRecording=false;if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}const status=el('recordStatus');if(status)status.textContent='Mikrofonzugriff nicht möglich. Prüfe die Browserberechtigung oder nutze eine Datei.';}
+}
+async function analyzeVoice(){
+ const status=el('voiceStatus');
+ if(!voiceBlob){if(status)status.textContent='Bitte zuerst eine Aufnahme machen oder eine Audiodatei auswählen.';return;}
+ if(voiceRecording){if(status)status.textContent='Bitte zuerst die Aufnahme beenden.';return;}
+ if(voiceBusy)return;
+ if(!confirm('Die Aufnahme wird zur Auswertung an den konfigurierten KI-Anbieter gesendet. Fortfahren?'))return;
+ voiceBusy=true;if(status)status.textContent='Audio wird zur KI-Analyse gesendet …';
+ try{
+ const base64=await fileToBase64(voiceBlob);
+ const topic=Number.isInteger(state.oralTopic)?state.oralTopic:0;
+ const resp=await fetch('/api/oral',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:{base64,mimeType:(voiceBlob.type||'').split(';')[0]},topic:writingTopics[topic].title,prompt:oralPrompts[topic]})});
+ const result=await resp.json().catch(()=>({}));
+ if(!resp.ok)throw Error(result.error||'Keine gültige Antwort vom KI-Dienst.');
+ voiceReport=result;voiceBusy=false;render();
+ const activeStatus=el('voiceStatus');if(activeStatus)activeStatus.textContent='KI-Feedback bereit. Höre die Aufnahme an und prüfe die Transkription.';
+ }catch(err){voiceBusy=false;const current=el('voiceStatus');if(current)current.textContent='Keine Analyse möglich: '+err.message+'. Die Aufnahme bleibt nur im Browser verfügbar.';}
 }
 function tickOral(){
  const clock=el('oralClock');if(!clock)return;
@@ -234,6 +310,7 @@ function tickOral(){
  const sec=Math.ceil(remaining/1000);
  clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
  if(active&&remaining===0){
+   if(voiceRecording)stopVoiceRecording();
    state.oralDeadline=null;state.oralActive=null;state.oralDone=state.oralDone||{};
    state.oralDone[key]=new Date().toISOString();save();
    const status=el('oralStatus');if(status)status.textContent='Gut gemacht! Zwei Minuten frei gesprochen.';
@@ -350,6 +427,12 @@ function command(c){
  el('grammarStatus').textContent='Zwischenstand auf diesem Gerät gespeichert.';
  return;
 }
+ if(c==='recordStart')return startVoiceRecording();
+ if(c==='recordStop'){stopVoiceRecording();return}
+ if(c==='recordDelete'){stopVoiceRecording();clearVoiceFile();if(page==='oral')render();return}
+ if(c==='voiceAnalyze')return analyzeVoice();
+ if(c==='voiceRetry'){stopVoiceRecording();clearVoiceFile();return startVoiceRecording()}
+ if(c==='voiceSaveReport'){if(!voiceReport)return;state.oralReports=state.oralReports||[];state.oralReports.push({topic:writingTopics[state.oralTopic||0].title,date:new Date().toISOString(),report:voiceReport});save();alert('Nur das Textfeedback wurde lokal gespeichert – keine Tonaufnahme.');return}
  if(c==='startOral'){if(state.oralDeadline&&Date.now()<state.oralDeadline){alert('Ein mündlicher Timer läuft bereits.');return}state.oralActive='topic:'+(state.oralTopic||0);state.oralDeadline=Date.now()+120000;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Jetzt frei sprechen – zwei Minuten lang.';return}
  if(c==='resetOral'){state.oralDeadline=null;state.oralActive=null;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Timer bereit. Du kannst erneut starten.';return}
  if(c==='finishOral'){state.oralDeadline=null;state.oralActive=null;state.oralDone=state.oralDone||{};state.oralDone['topic:'+(state.oralTopic||0)]=new Date().toISOString();save();tickOral();const status=el('oralStatus');if(status)status.textContent='✓ Mündliche Übung dokumentiert. Gute Arbeit!';return}
