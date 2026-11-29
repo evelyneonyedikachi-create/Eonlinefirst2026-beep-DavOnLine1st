@@ -95,7 +95,7 @@ function planFor(w){
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{}});
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false,voiceDiscard=false;
@@ -132,6 +132,11 @@ function render(){
  if(el('scanUpload'))el('scanUpload').onchange=e=>{scans=Array.from(e.target.files||[]);el('fileNames').textContent=scans.map(x=>x.name).join(' · ')||'Keine Dateien ausgewählt'};
  if(el('importProgress'))el('importProgress').onchange=importProgress;
  if(page==='oral'&&el('voiceFile'))el('voiceFile').onchange=e=>{const file=e.target.files?.[0];if(file)setVoiceBlob(file)};
+ if(el('writingTopic'))el('writingTopic').onchange=e=>{
+  if(state.deadline){alert('Bitte zuerst die laufende Schreibzeit beenden oder zurücksetzen, bevor du das Thema wechselst.');e.target.value=state.writingTopicByWeek?.[week]??writingTopics.indexOf(get(week,'w1').writing);return}
+  state.writingTopicByWeek=state.writingTopicByWeek||{};
+  state.writingTopicByWeek[week]=Number(e.target.value);save();render();
+ };
  if(el('oralTopic'))el('oralTopic').onchange=e=>{if(voiceRecording){stopVoiceRecording();}state.oralTopic=Number(e.target.value);clearVoiceFile();save();render()};
  if(page==='writing')tick();
  if(page==='oral')tickOral();
@@ -177,16 +182,35 @@ function grammar(){
  fold('Übung abschließen','<p class="muted">Dokumentiere deine Übung erst, nachdem du die fünf fehlerhaften Sätze korrigiert und zwei eigene Absätze geschrieben hast. Beherrschte Regeln werden erst nach wiederholter, überprüfter Anwendung ausgewiesen.</p><div class="actions">'+btn('Übung dokumentieren','completeGrammar',true)+'</div>');
 }
 function writing(){
- let t=get(week,selectedExercise);if(!t||t.kind!=='writing'){selectedExercise='w1';t=get(week,'w1')}
- const active=state.writingActive;const running=state.deadline&&active===week+':'+t.id;
- return hero('Schreibwerkstatt','Schreiben wie in der Schule.','Wähle deine Textsorte und den aktuellen Wochenauftrag. Der Timer gehört zur Aufgabe, nicht zu einem eigenen Menüpunkt.')+
- fold('Wöchentliche Schreibaufträge','<div class="section-head"><h2>Aufgaben auswählen</h2>'+weekHeader()+'</div><div class="tabbar">'+planFor(week).filter(x=>x.kind==='writing').map(x=>'<button class="tab'+(x.id===selectedExercise?' selected':'')+'" data-cmd="choose:'+x.id+'">'+x.day+': '+esc(x.writing.kind)+'</button>').join('')+'</div>')+
- fold('Aufgabe und Aufbau','<div class="section-head"><h2>'+esc(t.title)+'</h2><span class="tag">'+t.writing.range+' Wörter</span></div><p class="source">'+esc(t.writing.prompt)+'</p><details><summary>Textsorten-Hilfe · '+esc(t.writing.kind)+'</summary><p class="muted">'+(t.writing.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument und Begründung → Beispiel → Gegenargument → Fazit.')+'</p></details><p class="muted small">Weitere Textsorten können später über den Aufgabenkatalog ergänzt werden, ohne das Training umzubauen.</p>')+
- fold('40-Minuten-Schreibzeit','<div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Keine KI-Musterantwort während der Schreibzeit. Nach Ablauf kannst du deinen Text scannen.</p><div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div><div class="notice" style="margin-top:16px">Der Countdown läuft nach einer normalen Seitenaktualisierung weiter. Die Sitzung wird nach dem Ende lokal dokumentiert; eine schulische Bewertung erfolgt dadurch noch nicht.</div>')+
- 
- fold('Danach: Scan und Korrektur','<p class="muted">Die KI kann überprüfen, ob Regeln aus der Grammatikwerkstatt in deinem Aufsatz fehlen oder falsch angewendet wurden.</p><div class="actions">'+btn('Scan und Korrektur öffnen →','go:review')+'</div>');
+ let t=get(week,selectedExercise);
+ if(!t||t.kind!=='writing'){selectedExercise='w1';t=get(week,'w1')}
+ const assignedIndex=writingTopics.indexOf(t.writing);
+ const savedChoice=state.writingTopicByWeek?.[week];
+ const picked=Number.isInteger(savedChoice)&&savedChoice>=0&&savedChoice<writingTopics.length?savedChoice:assignedIndex;
+ const selected=writingTopics[picked];
+ const isAssigned=picked===assignedIndex;
+ const entryKey=isAssigned?week+':'+t.id:'extra:'+week+':'+picked;
+ const active=state.writingActive;
+ const running=!!state.deadline&&active===entryKey;
+ return hero('Schreibwerkstatt','Schreiben wie in der Schule.','Wähle selbst ein Thema – wie beim mündlichen Training. Der offizielle Wochenauftrag bleibt erkennbar und kann jederzeit wieder ausgewählt werden.')+
+ fold('Thema auswählen',
+ '<div class="field"><label for="writingTopic">Schreibthema und Textsorte</label><select id="writingTopic">'+writingTopics.map((x,i)=>'<option value="'+i+'"'+(i===picked?' selected':'')+'>'+esc(x.kind+' · '+x.title)+'</option>').join('')+'</select></div>'+
+ '<p class="small muted">Wochenauftrag ab '+monday(week)+': <b>'+esc(t.writing.kind+' · '+t.writing.title)+'</b></p>'+
+ (isAssigned?'<span class="tag">✓ Offizieller Wochenauftrag</span>':'<div class="notice">Du hast eine zusätzliche Übung gewählt. Sie kann trainiert und dokumentiert werden, ersetzt aber den offiziellen Wochenauftrag nicht automatisch.</div>')+
+ '<div class="actions">'+btn('Wochenauftrag auswählen','writingAssigned')+'</div>','blue',true,'Freie Auswahl')+
+ fold('Aufgabe und Aufbau',
+ '<div class="section-head"><h2>'+esc(selected.title)+'</h2><span class="tag">'+selected.range+' Wörter</span></div>'+
+ '<p class="source">'+esc(selected.prompt)+'</p>'+
+ '<details><summary>Textsorten-Hilfe · '+esc(selected.kind)+'</summary><p class="muted">'+(selected.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument mit Begründung und Beispiel → Gegenargument → Fazit.')+'</p></details>'+
+ '<p class="muted small">Für Aufgaben mit Artikel- oder Buchbezug nutze nur die tatsächlich vorliegenden Originaltexte bzw. Unterrichtsmaterialien.</p>','slate',true,'Aufgabenstellung')+
+ fold('40-Minuten-Schreibzeit',
+ '<div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Nach der Schreibzeit kannst du deinen Text scannen. Die Aufgabenzeit bleibt bei einem Seiten-Reload erhalten.</p>'+
+ '<div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div>'+
+ (state.deadline&&!running?'<div class="notice">Eine Schreibzeit für ein anderes Thema läuft bereits. Bitte diese erst beenden oder zurücksetzen.</div>':'')+
+ '<div class="notice" style="margin-top:16px">Bei einem frei gewählten Thema wird der Versuch separat dokumentiert und nicht automatisch als Wochenauftrag abgeschlossen.</div>','teal',false,'40 Min.')+
+ fold('Danach: Scan und Korrektur',
+ '<p class="muted">Fotografiere deinen handschriftlichen Text. Die KI kann später Satzbau, Grammatik und Argumentation prüfen, sobald der Dienst konfiguriert ist.</p><div class="actions">'+btn('Scan und Korrektur öffnen →','go:review')+'</div>','amber',false,'Optional');
 }
-
 function oral(){
  const topic=Number.isInteger(state.oralTopic)?Math.min(Math.max(0,state.oralTopic),writingTopics.length-1):0;
  const current=writingTopics[topic],key='topic:'+topic;
@@ -241,7 +265,7 @@ function tick(){
  if(!el('timer'))return;
  if(!state.deadline){el('timer').textContent='40:00';return}
  const remaining=Math.max(0,state.deadline-Date.now());el('timer').textContent=String(Math.floor(Math.ceil(remaining/1000)/60)).padStart(2,'0')+':'+String(Math.ceil(remaining/1000)%60).padStart(2,'0');
- if(remaining<=0){const key=state.writingActive;state.deadline=null;state.writingActive=null;if(key){state.completed[key]={date:new Date().toISOString(),kind:'writing',status:'Schreibzeit beendet; Bewertung offen'};state.attempts.push({key,date:new Date().toISOString()})}save();render();alert('Schreibzeit beendet. Bitte deine Seiten scannen und korrigieren.')}
+ if(remaining<=0){const key=state.writingActive;state.deadline=null;state.writingActive=null;if(key){if(!key.startsWith('extra:'))state.completed[key]={date:new Date().toISOString(),kind:'writing',status:'Schreibzeit beendet; Bewertung offen'};state.attempts.push({key,date:new Date().toISOString()})}save();render();alert('Schreibzeit beendet. Bitte deine Seiten scannen und korrigieren.')}
 }
 function clearVoiceFile(){
  if(voiceUrl){URL.revokeObjectURL(voiceUrl);voiceUrl=null;}
@@ -437,8 +461,9 @@ function command(c){
  if(c==='startOral'){if(state.oralDeadline&&Date.now()<state.oralDeadline){alert('Ein mündlicher Timer läuft bereits.');return}state.oralActive='topic:'+(state.oralTopic||0);state.oralDeadline=Date.now()+120000;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Jetzt frei sprechen – zwei Minuten lang.';return}
  if(c==='resetOral'){state.oralDeadline=null;state.oralActive=null;save();tickOral();const status=el('oralStatus');if(status)status.textContent='Timer bereit. Du kannst erneut starten.';return}
  if(c==='finishOral'){state.oralDeadline=null;state.oralActive=null;state.oralDone=state.oralDone||{};state.oralDone['topic:'+(state.oralTopic||0)]=new Date().toISOString();save();tickOral();const status=el('oralStatus');if(status)status.textContent='✓ Mündliche Übung dokumentiert. Gute Arbeit!';return}
- if(c==='startWriting'){if(state.deadline){alert('Eine Schreibzeit läuft noch.');return}state.deadline=Date.now()+40*60000;state.writingActive=week+':'+selectedExercise;save();return render()}
- if(c==='finishWriting'){if(!confirm('Schreibzeit jetzt beenden?'))return;const k=state.writingActive||week+':'+selectedExercise;state.completed[k]={date:new Date().toISOString(),kind:'writing',status:'Handschrift fertig; Feedback offen'};state.attempts.push({key:k,date:new Date().toISOString()});state.deadline=null;state.writingActive=null;save();return goto('review')}
+ if(c==='writingAssigned'){if(state.deadline){alert('Bitte zuerst die laufende Schreibzeit beenden.');return}state.writingTopicByWeek=state.writingTopicByWeek||{};delete state.writingTopicByWeek[week];save();render();return}
+ if(c==='startWriting'){if(state.deadline){alert('Eine Schreibzeit läuft noch.');return}state.deadline=Date.now()+40*60000;const assigned=writingTopics.indexOf(get(week,'w1').writing);const choice=state.writingTopicByWeek?.[week];const idx=Number.isInteger(choice)?choice:assigned;state.writingActive=idx===assigned?week+':w1':'extra:'+week+':'+idx;save();return render()}
+ if(c==='finishWriting'){if(!confirm('Schreibzeit jetzt beenden?'))return;const k=state.writingActive||week+':w1';if(k.startsWith('extra:')){state.attempts.push({key:k,date:new Date().toISOString(),status:'Frei gewähltes Thema abgeschlossen'});}else{state.completed[k]={date:new Date().toISOString(),kind:'writing',status:'Handschrift fertig; Feedback offen'};state.attempts.push({key:k,date:new Date().toISOString()});}state.deadline=null;state.writingActive=null;save();return goto('review')}
  if(c==='resetTimer'){if(!confirm('Laufenden Timer zurücksetzen?'))return;state.deadline=null;state.writingActive=null;save();return render()}
  if(c==='print')return window.print();
  if(c==='scan')return callAI('scan');
