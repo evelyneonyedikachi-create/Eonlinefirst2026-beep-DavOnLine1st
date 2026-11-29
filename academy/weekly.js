@@ -81,6 +81,7 @@ const complexExamples=[
 ['Eine tägliche Lesezeit kann den schriftlichen Ausdruck verbessern, weil Jugendliche dabei unterschiedliche Satzmuster kennenlernen; beispielsweise können sie anschließend komplexe Zusammenhänge präziser beschreiben.','Eine tägliche Lesezeit verbessert den Ausdruck. Das ist so, weil es eben gut ist.','Die fehlerhafte Argumentation nennt weder einen nachvollziehbaren Grund noch ein konkretes Beispiel; die ausgearbeitete Variante erklärt den Zusammenhang.']
 ];
 const oralPrompts=["Warum wird Kleidung in der Öffentlichkeit manchmal stärker bewertet als die Argumente einer Person? Erkläre, wie Bodypositivity dem entgegenwirken kann.","Warum ist es manchmal schwierig, sich gegen den Druck einer Gruppe zu stellen? Erkläre deine Meinung mit einem konkreten Beispiel.","Welche Chancen und Risiken haben soziale Medien für Jugendliche? Nenne einen begründeten Vorschlag für einen verantwortungsvollen Umgang.","Wie kann Sprache das Gefühl beeinflussen, zu einer Gruppe zu gehören? Erkläre deine Position anhand einer Alltagssituation.","Sollten Jugendliche KI für Schulaufgaben verwenden dürfen? Begründe deine Meinung und nenne eine wichtige Grenze.","Wie würdest du handeln, wenn Freunde eine andere Person ausgrenzen? Begründe deine Entscheidung und berücksichtige ein Gegenargument.","Wie beeinflussen bearbeitete Bilder die Vorstellungen junger Menschen von Schönheit? Was könnte die Schule dagegen tun?","Welche Handyregeln an Schulen hältst du für sinnvoll? Nenne einen Vorteil und einen möglichen Nachteil."];
+const vocabDictionary=[{"word":"wichtig","alts":["bedeutsam","entscheidend","wesentlich"],"before":"Es ist wichtig, dass Jugendliche mitreden dürfen.","after":"Entscheidend ist, dass Jugendliche ihre Meinung begründen können.","note":"Nur passend zum Kontext ersetzen; „entscheidend“ ist stärker als „wichtig“."},{"word":"gut","alts":["sinnvoll","hilfreich","überzeugend"],"before":"Das ist eine gute Idee.","after":"Dieser Vorschlag ist sinnvoll, weil er Zeit spart.","note":"Je nach Aussage eignet sich eine andere präzise Eigenschaft."},{"word":"schlecht","alts":["problematisch","nachteilig","bedenklich"],"before":"Das ist schlecht für Schüler.","after":"Diese Regelung ist problematisch, weil sie Lernzeit verkürzt.","note":"„Bedenklich“ signalisiert Anlass zur Sorge."},{"word":"machen","alts":["gestalten","durchführen","entwickeln"],"before":"Die Schule macht ein Projekt.","after":"Die Schule führt ein Projekt durch.","note":"„Gestalten“ passt zu kreativer Ausarbeitung, „durchführen“ zur Umsetzung."},{"word":"sagen","alts":["erklären","betonen","behaupten"],"before":"Die Autorin sagt, dass die Regeln helfen.","after":"Die Autorin betont, dass klare Regeln hilfreich sind.","note":"„Behaupten“ kann Distanz ausdrücken; nur verwenden, wenn das beabsichtigt ist."},{"word":"denken","alts":["der Auffassung sein","annehmen","überlegen"],"before":"Ich denke, dass die Regel sinnvoll ist.","after":"Ich bin der Auffassung, dass die Regel den Unterricht verbessert.","note":"Nicht jede Umschreibung passt syntaktisch in denselben Satz."},{"word":"finden","alts":["vertreten","beurteilen","für sinnvoll halten"],"before":"Ich finde den Vorschlag gut.","after":"Ich halte den Vorschlag für sinnvoll.","note":"„Vertreten“ verlangt z. B. „die Ansicht vertreten“."},{"word":"viele","alts":["zahlreiche","ein Großteil","mehrere"],"before":"Viele Jugendliche nutzen digitale Medien.","after":"Zahlreiche Jugendliche nutzen digitale Medien.","note":"„Ein Großteil“ ist eine Mengenbehauptung und braucht Belege."},{"word":"sehr","alts":["besonders","ausgesprochen","in hohem Maße"],"before":"Das Thema ist sehr wichtig.","after":"Das Thema ist besonders bedeutsam.","note":"Oft ist ein präziseres Adjektiv besser als eine Verstärkung."},{"word":"leute","alts":["Menschen","Personen","Jugendliche"],"before":"Viele Leute sprechen darüber.","after":"Zahlreiche Jugendliche diskutieren diese Frage.","note":"Die Personengruppe muss tatsächlich gemeint sein."},{"word":"ding","alts":["Aspekt","Gegenstand","Problem"],"before":"Das ist ein wichtiges Ding.","after":"Dieser Aspekt verdient besondere Aufmerksamkeit.","note":"Wähle ein Wort, das den konkreten Gegenstand benennt."},{"word":"problem","alts":["Herausforderung","Schwierigkeit","Konflikt"],"before":"Das Problem betrifft viele Schüler.","after":"Diese Herausforderung erfordert eine sorgfältige Vorbereitung.","note":"Nicht jedes Problem ist bloß eine Herausforderung."},{"word":"interessant","alts":["aufschlussreich","bemerkenswert","relevant"],"before":"Der Artikel ist interessant.","after":"Der Artikel ist aufschlussreich, weil er verschiedene Sichtweisen darstellt.","note":"„Relevant“ bezieht sich auf Bedeutung, nicht auf Unterhaltung."},{"word":"aber","alts":["allerdings","jedoch","hingegen"],"before":"Die Idee ist gut, aber sie kostet Zeit.","after":"Die Idee ist sinnvoll; allerdings erfordert sie Zeit.","note":"Satzstellung und Zeichensetzung anpassen."},{"word":"auch","alts":["darüber hinaus","außerdem","ebenfalls"],"before":"Auch die Eltern müssen helfen.","after":"Darüber hinaus können Eltern Unterstützung anbieten.","note":"„Außerdem“ erfordert im Hauptsatz Verbzweitstellung."},{"word":"weil","alts":["da","zumal","denn"],"before":"Ich übe, weil ich sicherer schreiben möchte.","after":"Ich übe regelmäßig, da ich meinen Ausdruck verbessern möchte.","note":"„Denn“ leitet einen Hauptsatz ein; die Wortstellung ändert sich."},{"word":"dann","alts":["anschließend","daraufhin","infolgedessen"],"before":"Dann schreiben sie den Text.","after":"Anschließend verfassen sie ihren Text.","note":"„Infolgedessen“ beschreibt eine Folge, nicht bloß zeitliche Reihenfolge."},{"word":"zeigen","alts":["verdeutlichen","veranschaulichen","belegen"],"before":"Das Beispiel zeigt die Gefahr.","after":"Das Beispiel verdeutlicht, welche Risiken bestehen.","note":"„Belegen“ nur verwenden, wenn tatsächlich ein Nachweis vorliegt."},{"word":"haben","alts":["verfügen über","aufweisen","besitzen"],"before":"Die Methode hat Vorteile.","after":"Die Methode weist mehrere Vorteile auf.","note":"„Verfügen über“ passt vor allem zu verfügbaren Mitteln oder Fähigkeiten."},{"word":"gehen","alts":["sich entwickeln","fortschreiten","handeln von"],"before":"Im Text geht es um Freiheit.","after":"Der Text behandelt die Bedeutung persönlicher Freiheit.","note":"Im Beispiel ist „behandelt“ die natürlichste formelle Formulierung."},{"word":"immer","alts":["häufig","regelmäßig","wiederholt"],"before":"Jugendliche sind immer online.","after":"Viele Jugendliche nutzen regelmäßig digitale Angebote.","note":"Absolute Aussagen wie „immer“ sollten nur verwendet werden, wenn sie wirklich zutreffen."},{"word":"man","alts":["Jugendliche","Menschen","die Leserschaft"],"before":"Man sollte die Quelle prüfen.","after":"Leserinnen und Leser sollten die Quelle prüfen.","note":"Ein konkretes Subjekt macht den Satz häufig präziser."}];
 const firstDate='2026-11-30';
 const weekIdx=(d=new Date())=>Math.max(0,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-START)/msweek));
 const monday=index=>new Date(START+index*msweek).toLocaleDateString('de-AT',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});
@@ -95,7 +96,7 @@ function planFor(w){
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{}});
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{},vocabSources:{},vocabGoals:[]});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false,voiceDiscard=false;
@@ -110,13 +111,14 @@ const get=(w,id)=>planFor(w).find(x=>x.id===id);
 const done=(w,id)=>!!state.completed[w+':'+id];
 const overdue=()=>{const arr=[];for(let i=0;i<currentWeek;i++){const missing=planFor(i).filter(x=>!done(i,x.id));if(missing.length)arr.push({week:i,missing})}return arr};
 function nav(){
- const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte']];
+ const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte']];
  el('menu').innerHTML=items.map(n=>'<button class="nav'+(page===n[0]?' active':'')+'" data-nav="'+n[0]+'"><span>'+n[1]+'</span>'+n[2]+'</button>').join('');
 }
 function render(){
  nav();let out='';
  if(page==='home')out=home();
  if(page==='grammar')out=grammar();
+ if(page==='vocabulary')out=vocabulary();
  if(page==='writing')out=writing();
  if(page==='oral')out=oral();
  if(page==='review')out=review();
@@ -203,6 +205,7 @@ function writing(){
  '<p class="source">'+esc(selected.prompt)+'</p>'+
  '<details><summary>Textsorten-Hilfe · '+esc(selected.kind)+'</summary><p class="muted">'+(selected.kind==='Leserbrief'?'Anrede → Artikelbezug → Zusammenfassung → eigene Position und Beispiele → Appell → Grußformel.':'Einleitung → klare These → Argument mit Begründung und Beispiel → Gegenargument → Fazit.')+'</p></details>'+
  '<p class="muted small">Für Aufgaben mit Artikel- oder Buchbezug nutze nur die tatsächlich vorliegenden Originaltexte bzw. Unterrichtsmaterialien.</p>','slate',true,'Aufgabenstellung')+
+ fold('Deine Wortschatz-Ziele', (state.vocabGoals?.length?'<p class="muted">Versuche in deinem nächsten Text diese präziseren Ausdrücke sinnvoll zu verwenden:</p><div class="vocab-alts">'+state.vocabGoals.map(w=>'<span class="tag">'+esc(w)+'</span>').join('')+'</div>':'<p class="muted">Noch keine persönlichen Ziele. In Wortschatz & Ausdruck kannst du häufig verwendete Wörter erkennen und Alternativen auswählen.</p>')+'<div class="actions">'+btn('Wortschatz öffnen →','go:vocabulary')+'</div>','green',false,'2–3 Wörter')+
  fold('40-Minuten-Schreibzeit',
  '<div class="timer" id="timer">40:00</div><p class="muted">Schreibe mit Stift und Papier. Nach der Schreibzeit kannst du deinen Text scannen. Die Aufgabenzeit bleibt bei einem Seiten-Reload erhalten.</p>'+
  '<div class="actions">'+(running?btn('Schreiben beenden','finishWriting',true):btn('40 Minuten starten','startWriting',true))+btn('Timer zurücksetzen','resetTimer')+btn('Aufgabe drucken','print')+'</div>'+
@@ -249,11 +252,71 @@ function reportHTML(r){
  html+=issues.map((x,i)=>'<div class="task"><b>'+esc(x.category||'Fehler')+'</b><p><b>Im Text:</b> '+esc(x.original||'')+'</p><p>'+esc(x.explanation||'')+'</p><details><summary>Hinweis öffnen</summary><p>'+esc(x.hint||'Überprüfe den Satz.')+'</p></details><label for="fix'+i+'">Deine eigene Verbesserung</label><input id="fix'+i+'" type="text"><div class="actions">'+btn('Mögliche Korrektur anzeigen','model:'+i)+'</div><p class="answer hidden" id="solution'+i+'">'+esc(x.exampleCorrection||'')+'</p></div>').join('');
  html+='<div class="actions">'+btn('Bericht im Browser speichern','saveReport',true)+'</div>';return html;
 }
+
+const vocabIndex=new Map(vocabDictionary.map(v=>[v.word,v]));
+function getVocabCounts(text){
+ const tokens=String(text||'').toLocaleLowerCase('de').match(/[\p{L}ÄÖÜäöüß]+/gu)||[];
+ const counts={};
+ tokens.forEach(token=>{if(vocabIndex.has(token))counts[token]=(counts[token]||0)+1});
+ return counts;
+}
+function recordVocabulary(text,sourceId,label){
+ const source=String(sourceId||'');
+ if(!source||!String(text||'').trim())return;
+ const counts=getVocabCounts(text);
+ state.vocabSources=state.vocabSources||{};
+ state.vocabSources[source]={label:String(label||'Übung').slice(0,100),date:new Date().toISOString(),counts};
+ save();
+}
+function vocabularyTotals(){
+ const all={};
+ for(const entry of Object.values(state.vocabSources||{})){
+  for(const [word,count] of Object.entries(entry.counts||{})){
+   if(!all[word])all[word]={total:0,sources:0};
+   all[word].total+=count;
+   all[word].sources++;
+  }
+ }
+ return all;
+}
+function vocabulary(){
+ const totals=vocabularyTotals(),sources=Object.values(state.vocabSources||{}),goals=state.vocabGoals||[];
+ const candidates=vocabDictionary.filter(v=>totals[v.word]?.total>=2).sort((a,b)=>totals[b.word].total-totals[a.word].total);
+ const once=vocabDictionary.filter(v=>totals[v.word]?.total===1);
+ return hero('Dein persönlicher Wortschatz','Wortschatz & Ausdruck','Finde Wörter, die du in deinen eigenen Texten wiederholst. Lerne präzisere Alternativen und setze sie bewusst im nächsten Aufsatz ein.')+
+ fold('1 · Häufig verwendete Wörter',
+ '<p class="muted small">Nur Wörter aus tatsächlich gespeicherten Grammatiktexten und überprüften Transkriptionen. Gezählt werden exakte Wortformen; verschiedene Beugungen werden noch nicht zusammengefasst. Ein Wörterbuchvergleich ist keine automatische Stilbewertung.</p>'+
+ (candidates.length?'<div class="vocab-grid">'+candidates.map(v=>vocabCard(v,totals[v.word],goals)).join('')+'</div>':
+ '<div class="answer">Noch keine mehrfach verwendeten Wörter erkannt. Sobald du Grammatikabsätze abschließt oder eine Transkription zur Wortschatzanalyse übernimmst, erscheinen hier passende Beispiele.</div>')+
+ (once.length?'<details><summary>Einmal verwendete Wörter ('+once.length+')</summary><p class="muted small">Noch keine Wiederholung. Diese Wörter sind nur zur Orientierung sichtbar.</p>'+once.map(v=>'<span class="tag" style="margin:4px">'+esc(v.word)+'</span>').join('')+'</details>':'')+
+ '<p class="small muted">Analysierte Übungsquellen: '+sources.length+'</p>','blue',true,sources.length+' Quellen')+
+ fold('2 · Meine Wortschatz-Ziele',
+ (goals.length?'<p class="muted">Diese Ausdrücke solltest du in deinem nächsten Leserbrief oder deiner Erörterung passend verwenden – nicht künstlich in jeden Satz einbauen.</p>'+
+ goals.map(w=>'<div class="vocab-goal"><b>'+esc(w)+'</b>'+btn('Ziel entfernen','vocabRemove:'+encodeURIComponent(w))+'</div>').join(''):
+ '<p class="muted">Noch keine Ziele gewählt. Wähle oben zwei oder drei passende Alternativen aus.</p>')+
+ '<div class="actions">'+btn('Zur Schreibwerkstatt →','go:writing',true)+'</div>','green',true,goals.length+' Ziele')+
+ fold('3 · Eigene Textprobe überprüfen',
+ '<p class="muted">Du kannst auch eine Textprobe einfügen, ohne einen Scan an die KI zu senden. Die Auswertung erkennt nur wiederholte Wörter aus unserem kuratierten Wortschatzkatalog. Der vollständige Text wird nicht dauerhaft gespeichert.</p>'+
+ '<label for="vocabSample">Deine Textprobe (aus eigenem Aufsatz)</label><textarea id="vocabSample" rows="7" placeholder="Hier einen eigenen Absatz oder die geprüfte Transkription einfügen …"></textarea>'+
+ '<div class="actions">'+btn('Wortwiederholungen auswerten','vocabSampleAnalyze',true)+'</div><p id="vocabMessage" class="status" aria-live="polite"></p>','teal',false,'Text eingeben')+
+ fold('4 · Beispiele und Anwendung',
+ '<p class="muted">Ein Ersatzwort ist nicht automatisch besser. Achte auf Bedeutung, Satzbau und passende Situation. Übe zunächst ein oder zwei neue Formulierungen pro Text. Wiederholung und passende Anwendung sind wichtiger als komplizierte Wörter.</p>','slate',false,'Merke');
+}
+function vocabCard(v,frequency,goals){
+ const total=frequency.total,sourceCount=frequency.sources;
+ return '<div class="vocab-card"><div class="section-head"><b>„'+esc(v.word)+'“</b><span class="tag">'+total+'× in '+sourceCount+' Textquelle(n)</span></div>'+
+ '<p class="small muted">Du verwendest dieses Wort wiederholt. Probiere je nach Aussage:</p>'+
+ '<div class="vocab-alts">'+v.alts.map(alt=>'<button type="button" class="tab '+(goals.includes(alt)?'selected':'')+'" data-cmd="vocabAdd:'+encodeURIComponent(alt)+'" aria-label="'+esc(alt)+' als Wortschatz-Ziel wählen">'+esc(alt)+(goals.includes(alt)?' ✓':' +')+'</button>').join('')+'</div>'+
+ '<div class="vocab-compare"><p><b>Einfach:</b> '+esc(v.before)+'</p><p><b>Präziser:</b> '+esc(v.after)+'</p></div>'+
+ '<p class="muted small"><b>Hinweis:</b> '+esc(v.note)+'</p></div>';
+}
+
 function progress(){
  const missed=overdue(),master=Object.entries(state.mastery).filter(([k,v])=>v.passes>=2&&v.missed===0);
  const improve=Object.entries(state.mastery).filter(([k,v])=>v.passes>0&&v.missed>0);
  return hero('Mein Lernstand','Was du bereits kannst.','Deine Stärken werden nur aus tatsächlicher überprüfter Textarbeit abgeleitet. Ein abgeschlossenes Arbeitsblatt allein bedeutet noch keine Grammatikbeherrschung.')+
  '<div class="three">'+box('<div class="muted small">Dokumentierte Aufgaben</div><div class="big-number">'+Object.keys(state.completed).length+'</div>')+box('<div class="muted small">Schreibversuche</div><div class="big-number">'+state.attempts.length+'</div>')+box('<div class="muted small">Offene Aufgaben</div><div class="big-number">'+missed.reduce((s,v)=>s+v.missing.length,0)+'</div>')+'</div>'+
+ fold('Wortschatzentwicklung','<p class="muted">Analysierte Textquellen: '+Object.keys(state.vocabSources||{}).length+'. Aktuelle Wortschatz-Ziele: '+(state.vocabGoals||[]).length+'.</p><div class="actions">'+btn('Zum Wortschatz →','go:vocabulary')+'</div>','green',false,'Ausdruck')+
  fold('Verlässlich angewendete Regeln',''+(master.length?master.map(([i,v])=>'<span class="tag" style="margin:5px">'+esc(grammarRules[+i][0])+'</span>').join(''):'<p class="muted">Noch keine wiederholt überprüften Regeln. Dieses Feld wird mit tatsächlichem Feedback gefüllt.</p>'))+
  fold('Wiederholungsziele',''+(improve.length?improve.map(([i,v])=>'<div class="task">'+esc(grammarRules[+i][0])+' · '+v.missed+' × im späteren Schreiben unsicher</div>').join(''):'<p class="muted">Noch keine zuverlässig erkannten Schwächen aus späteren Texten.</p>'))+
  fold('Aufgaben aus Vorwochen',''+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
@@ -396,6 +459,7 @@ async function callAI(mode){
    aiReport=data;
    markRules(data);
    if(mode==='review'){
+    recordVocabulary(userText,'review:'+selectedExercise+':'+state.attempts.length,'Transkription · '+(selected?.title||'Schreibarbeit'));
     el('reportArea').innerHTML=reportHTML(data);
     el('reportArea').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
    }
@@ -445,6 +509,7 @@ function command(c){
    return;
   }
   state.completed[key]={date:new Date().toISOString(),kind:'grammar',status:'Textarbeit dokumentiert; Korrekturen noch nicht fachlich geprüft'};
+  recordVocabulary(txt,'grammar:'+key,t.title);
   save();
   el('grammarStatus').textContent='Ausarbeitung gespeichert. Die Korrekturen müssen noch fachlich oder durch die KI überprüft werden, bevor eine Regel als beherrscht gilt.';
   return;
@@ -468,6 +533,9 @@ function command(c){
  if(c==='print')return window.print();
  if(c==='scan')return callAI('scan');
  if(c==='reviewText')return callAI('review');
+ if(c.startsWith('vocabAdd:')){const word=decodeURIComponent(c.slice(9));const allowed=vocabDictionary.some(v=>v.alts.includes(word));if(!allowed)return;state.vocabGoals=state.vocabGoals||[];if(state.vocabGoals.includes(word)){alert('Dieses Ziel ist bereits gewählt.');return;}if(state.vocabGoals.length>=3){alert('Maximal drei Wortschatz-Ziele gleichzeitig. Entferne zuerst ein anderes.');return;}state.vocabGoals.push(word);save();render();return}
+ if(c.startsWith('vocabRemove:')){const word=decodeURIComponent(c.slice(12));state.vocabGoals=(state.vocabGoals||[]).filter(w=>w!==word);save();render();return}
+ if(c==='vocabSampleAnalyze'){const sample=el('vocabSample').value.trim();if(sample.length<50){el('vocabMessage').textContent='Bitte mindestens 50 Zeichen eines eigenen Textes eingeben.';return;}recordVocabulary(sample,'sample:'+Date.now(),'Eigene Textprobe');render();return}
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
  if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
