@@ -32,7 +32,7 @@ export default async function handler(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');
  if(req.method!=='POST')return res.status(405).json({error:'POST erforderlich.'});
  const url=process.env.SHEETS_WEBAPP_URL,secret=process.env.SHEETS_SYNC_SECRET;
- if(!url||!secret||!process.env.STUDENT_SYNC_CODE||!process.env.PARENT_VIEW_CODE){
+ if(!url||!secret||secret.length<24||!process.env.STUDENT_SYNC_CODE||process.env.STUDENT_SYNC_CODE.length<12||!process.env.PARENT_VIEW_CODE||process.env.PARENT_VIEW_CODE.length<12){
   return res.status(503).json({error:'Google Sheets-Synchronisierung ist noch nicht vollständig eingerichtet.'});
  }
  if(!/^https:\/\/script\.google\.com\/macros\/s\/[-\w]+\/exec$/.test(url)){
