@@ -98,11 +98,11 @@ function planFor(w){
 }
 const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{},vocabSources:{},vocabGoals:[],parentLastSent:null});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
-let page='home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
+let page=new URLSearchParams(location.search).has('parent')?'parent':'home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false,voiceDiscard=false;
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){alert('Speicherfehler: Bitte Daten exportieren.')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));window.AcademySync?.queue();}catch(e){alert('Speicherfehler: Bitte Daten exportieren.')}};
 const btn=(txt,cmd,main=false)=>'<button class="btn'+(main?' primary':'')+'" data-cmd="'+cmd+'">'+txt+'</button>';
 const box=s=>'<div class="card">'+s+'</div>';
 const fold=(title,body,tone='blue',opened=false,meta='')=>'<details class="study-fold tone-'+tone+'"'+((opened||title.startsWith('Regeln und Beispiele')||title.startsWith('Wöchentliche Schreibaufträge')||title.startsWith('1 · Seiten hochladen'))?' open':'')+'><summary><span class="fold-heading">'+title+'</span>'+(meta?'<span class="fold-meta">'+meta+'</span>':'')+'</summary><div class="fold-content">'+body+'</div></details>';
@@ -111,7 +111,7 @@ const get=(w,id)=>planFor(w).find(x=>x.id===id);
 const done=(w,id)=>!!state.completed[w+':'+id];
 const overdue=()=>{const arr=[];for(let i=0;i<currentWeek;i++){const missing=planFor(i).filter(x=>!done(i,x.id));if(missing.length)arr.push({week:i,missing})}return arr};
 function nav(){
- const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte']];
+ const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte'],['parent','◈','Elternansicht']];
  el('menu').innerHTML=items.map(n=>'<button class="nav'+(page===n[0]?' active':'')+'" data-nav="'+n[0]+'"><span>'+n[1]+'</span>'+n[2]+'</button>').join('');
 }
 function render(){
@@ -123,6 +123,7 @@ function render(){
  if(page==='oral')out=oral();
  if(page==='review')out=review();
  if(page==='progress')out=progress();
+ if(page==='parent')out=window.AcademySync.parentPage();
  el('app').innerHTML=out+'<div class="footer">OnlineFirst · Private Lerninitiative · Die Bewertung durch KI ersetzt keine Lehrkraft.</div>';
  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
  document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
@@ -216,7 +217,7 @@ function home(){
  return hero('Deine Woche · ab '+monday(currentWeek),'Vier Übungen. Ein klares Ziel.','Drei Grammatikübungen für unterwegs und eine größere handschriftliche Schreibaufgabe. Die Themen wechseln jeden Montag.')+
  (old.length?'<div class="notice"><b>Wichtiger Rückstand:</b> '+old.reduce((n,x)=>n+x.missing.length,0)+' Aufgabe(n) sind seit mindestens zwei Wochen offen. Bitte zuerst bearbeiten. Keine automatische Elternbenachrichtigung.</div>':'')+
  (missing.length?'<div class="notice" style="margin-top:12px"><b>Offene Vorwochen:</b> '+missing.reduce((n,x)=>n+x.missing.length,0)+' Aufgabe(n). '+btn('Nachholen','backlog')+'</div>':'')+
- parentReportPanel()+
+ parentReportPanel()+window.AcademySync.panel()+
  '<div class="compact-metrics">'+
  '<div class="metric-card metric-blue"><span>Diese Woche</span><strong>'+complete+' / 4</strong><small>Aufgaben erledigt</small><div class="progress"><i style="width:'+(complete/4*100)+'%"></i></div></div>'+
  '<div class="metric-card metric-teal"><span>Grammatik</span><strong>3</strong><small>Übungen für unterwegs</small></div>'+
@@ -382,7 +383,7 @@ function progress(){
  fold('Verlässlich angewendete Regeln',''+(master.length?master.map(([i,v])=>'<span class="tag" style="margin:5px">'+esc(grammarRules[+i][0])+'</span>').join(''):'<p class="muted">Noch keine wiederholt überprüften Regeln. Dieses Feld wird mit tatsächlichem Feedback gefüllt.</p>'))+
  fold('Wiederholungsziele',''+(improve.length?improve.map(([i,v])=>'<div class="task">'+esc(grammarRules[+i][0])+' · '+v.missed+' × im späteren Schreiben unsicher</div>').join(''):'<p class="muted">Noch keine zuverlässig erkannten Schwächen aus späteren Texten.</p>'))+
  fold('Aufgaben aus Vorwochen',''+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
- parentReportPanel()+
+ parentReportPanel()+window.AcademySync.panel()+
  fold('Datensicherung','<p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
 }
 function goto(p){if(page==='oral'&&p!=='oral'&&voiceRecording)stopVoiceRecording(true);page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
@@ -599,11 +600,13 @@ function command(c){
  if(c.startsWith('vocabAdd:')){const word=decodeURIComponent(c.slice(9));const allowed=vocabDictionary.some(v=>v.alts.includes(word));if(!allowed)return;state.vocabGoals=state.vocabGoals||[];if(state.vocabGoals.includes(word)){alert('Dieses Ziel ist bereits gewählt.');return;}if(state.vocabGoals.length>=3){alert('Maximal drei Wortschatz-Ziele gleichzeitig. Entferne zuerst ein anderes.');return;}state.vocabGoals.push(word);save();render();return}
  if(c.startsWith('vocabRemove:')){const word=decodeURIComponent(c.slice(12));state.vocabGoals=(state.vocabGoals||[]).filter(w=>w!==word);save();render();return}
  if(c==='vocabSampleAnalyze'){const sample=el('vocabSample').value.trim();if(sample.length<50){el('vocabMessage').textContent='Bitte mindestens 50 Zeichen eines eigenen Textes eingeben.';return;}recordVocabulary(sample,'sample:'+Date.now(),'Eigene Textprobe');render();return}
+ if(c.startsWith('sync')||c.startsWith('parentRefresh')||c==='parentLogout')return window.AcademySync.command(c);
  if(c==='sendParentReport')return sendParentReport();
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
  if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
 }
 async function importProgress(e){try{const f=e.target.files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.app!=='DeutschSchreibakademie'||!obj.state||!Array.isArray(obj.state.attempts))throw Error('Ungültiges Backup');if(!confirm('Bisherigen lokalen Stand ersetzen?'))return;state={...empty(),...obj.state};save();render()}catch(e){alert('Import fehlgeschlagen: '+e.message)}}
+window.AcademySync.init({getState:()=>state,applyState:remote=>{const keep={deadline:state.deadline,writingActive:state.writingActive,oralDeadline:state.oralDeadline,oralActive:state.oralActive};state={...empty(),...remote,...keep};localStorage.setItem(KEY,JSON.stringify(state));},getPage:()=>page,render,planFor,weekIdx,grammarRules});
 render();
 setInterval(()=>{const now=weekIdx();if(now!==currentWeek){currentWeek=now;if(page==='home')render()}if(page==='writing')tick();if(page==='oral')tickOral()},1000);
