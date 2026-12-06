@@ -4,6 +4,7 @@ const GEMINI_URL='https://generativelanguage.googleapis.com/v1beta/models/';
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  res.setHeader('X-Content-Type-Options','nosniff');
+ if(req.method==='GET'&&req.query?.health==='1')return res.status(200).json({ready:!!process.env.GEMINI_API_KEY});
  if(req.method!=='POST')return res.status(405).json({error:'Nur POST erlaubt.'});
  if(!process.env.GEMINI_API_KEY)return res.status(503).json({error:'Die KI-Auswertung ist noch nicht konfiguriert. GEMINI_API_KEY fehlt.'});
  try{
