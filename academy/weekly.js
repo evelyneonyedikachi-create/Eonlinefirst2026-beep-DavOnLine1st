@@ -96,7 +96,7 @@ function planFor(w){
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{},vocabSources:{},vocabGoals:[],parentLastSent:null});
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{},vocabSources:{},vocabGoals:[],parentLastSent:null,submissions:{},reviewDrafts:{}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page=new URLSearchParams(location.search).has('parent')?'parent':'home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false,voiceDiscard=false;
@@ -111,7 +111,7 @@ const get=(w,id)=>planFor(w).find(x=>x.id===id);
 const done=(w,id)=>!!state.completed[w+':'+id];
 const overdue=()=>{const arr=[];for(let i=0;i<currentWeek;i++){const missing=planFor(i).filter(x=>!done(i,x.id));if(missing.length)arr.push({week:i,missing})}return arr};
 function nav(){
- const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte'],['parent','◈','Elternansicht']];
+ const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte'],['history','▤','Übungsarchiv'],['parent','◈','Elternansicht']];
  el('menu').innerHTML=items.map(n=>'<button class="nav'+(page===n[0]?' active':'')+'" data-nav="'+n[0]+'"><span>'+n[1]+'</span>'+n[2]+'</button>').join('');
 }
 function render(){
@@ -123,15 +123,18 @@ function render(){
  if(page==='oral')out=oral();
  if(page==='review')out=review();
  if(page==='progress')out=progress();
+ if(page==='history')out=historyPage();
  if(page==='parent')out=window.AcademySync.parentPage();
  el('app').innerHTML=out+'<div class="footer">OnlineFirst · Private Lerninitiative · Die Bewertung durch KI ersetzt keine Lehrkraft.</div>';
  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>go(b.dataset.nav));
  document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
- if(el('weekSelect'))el('weekSelect').onchange=e=>{week=+e.target.value;selectedExercise='g1';ruleOpen=0;render()};
+ if(el('weekSelect'))el('weekSelect').onchange=e=>{persistVisibleDraft();week=+e.target.value;selectedExercise='g1';ruleOpen=0;render()};
  if(page==='grammar'){
- document.querySelectorAll('[data-error-index]').forEach(node=>node.onchange=()=>{const field=el('correction-field-'+node.dataset.errorIndex);if(field)field.classList.toggle('hidden',!node.checked)});
- const own=el('ownText');if(own)own.oninput=()=>{const count=(own.value.trim().match(/\S+/g)||[]).length;el('wordCounter').textContent='Aktuell: '+count+' Wörter (Ziel: 120–200)'};
+ document.querySelectorAll('[data-error-index]').forEach(node=>node.onchange=()=>{const field=el('correction-field-'+node.dataset.errorIndex);if(field)field.classList.toggle('hidden',!node.checked);persistVisibleDraft()});
+ document.querySelectorAll('[id^="corrected-"]').forEach(node=>node.addEventListener('input',scheduleVisibleDraft));
+ const own=el('ownText');if(own)own.oninput=()=>{const count=(own.value.trim().match(/\S+/g)||[]).length;el('wordCounter').textContent='Aktuell: '+count+' Wörter (Ziel: 120–200)';scheduleVisibleDraft()};
  }
+ if(el('transcript'))el('transcript').addEventListener('input',scheduleVisibleDraft);
  if(el('scanUpload'))el('scanUpload').onchange=e=>{scans=Array.from(e.target.files||[]);el('fileNames').textContent=scans.map(x=>x.name).join(' · ')||'Keine Dateien ausgewählt'};
  if(el('importProgress'))el('importProgress').onchange=importProgress;
  if(page==='oral'&&el('voiceFile'))el('voiceFile').onchange=e=>{const file=e.target.files?.[0];if(file)setVoiceBlob(file)};
@@ -144,7 +147,86 @@ function render(){
  if(page==='writing')tick();
  if(page==='oral')tickOral();
 }
-function go(p){page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(p){persistVisibleDraft();page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
+
+let draftTimer=null;
+function scheduleVisibleDraft(){
+ if(draftTimer)clearTimeout(draftTimer);
+ draftTimer=setTimeout(()=>{draftTimer=null;persistVisibleDraft()},550);
+ const notice=el('grammarAutosaveStatus')||el('reviewAutosaveStatus');
+ if(notice)notice.textContent='Änderungen werden lokal gesichert …';
+}
+function persistVisibleDraft(){
+ if(draftTimer){clearTimeout(draftTimer);draftTimer=null}
+ if(page==='grammar'){
+  const exercise=get(week,selectedExercise);
+  if(!exercise||exercise.kind!=='grammar'||!el('ownText'))return;
+  const key=week+':'+exercise.id;
+  const corrections={};
+  document.querySelectorAll('[data-error-index]:checked').forEach(node=>{
+   const index=Number(node.dataset.errorIndex);
+   corrections[index]=(el('corrected-'+index)?.value||'');
+  });
+  const text=el('ownText').value;
+  const prior=state.grammarWork[key]||{};
+  if(prior.text===text&&JSON.stringify(prior.corrections||{})===JSON.stringify(corrections))return;
+  state.grammarWork[key]={...prior,text,corrections,date:new Date().toISOString()};
+  save();
+  const notice=el('grammarAutosaveStatus');
+  if(notice)notice.textContent='✓ Entwurf automatisch auf diesem Gerät gespeichert.';
+ }
+ if(page==='review'&&el('transcript')){
+  const key=reviewKey();
+  const text=el('transcript').value;
+  const previous=state.reviewDrafts?.[key];
+  if(previous?.text===text)return;
+  state.reviewDrafts=state.reviewDrafts||{};
+  state.reviewDrafts[key]={text,date:new Date().toISOString(),kind:'draft'};
+  transcription=text;save();
+  const notice=el('reviewAutosaveStatus');
+  if(notice)notice.textContent='✓ Transkription automatisch gespeichert.';
+ }
+}
+function reviewKey(){
+ const recent=state.attempts?.[state.attempts.length-1];
+ return recent?.key||week+':'+selectedExercise;
+}
+function historyPage(){
+ const groups=[];
+ const max=Math.max(currentWeek,7);
+ for(let w=max;w>=0;w--){
+  const tasks=planFor(w);
+  const items=tasks.map(t=>{
+   const key=w+':'+t.id;
+   const work=state.grammarWork?.[key],snap=state.submissions?.[key],doneRecord=state.completed?.[key];
+   const attempts=(state.attempts||[]).filter(a=>a.key===key);
+   if(!work&&!snap&&!doneRecord&&!attempts.length)return '';
+   const status=snap?'✓ Eingereicht':doneRecord?'✓ Dokumentiert':work?'Entwurf gespeichert':'Schreibversuch';
+   const details=t.kind==='grammar'?
+     '<p class="muted small">Dein eigener Text und deine Korrekturen:</p>'+
+     (snap?.text||work?.text?'<div class="archive-text">'+esc(snap?.text||work?.text)+'</div>':'<p class="muted">Noch kein eigener Absatz gespeichert.</p>')+
+     (Object.keys(snap?.corrections||work?.corrections||{}).length?'<details><summary>Gespeicherte Satzkorrekturen</summary>'+Object.entries(snap?.corrections||work?.corrections||{}).map(([i,v])=>'<p><b>Satz '+(+i+1)+':</b> '+esc(v||'Noch nicht ausgefüllt')+'</p>').join('')+'</details>':'') :
+     '<p class="muted">Schreibaufgabe auf Papier · '+attempts.length+' dokumentierte Schreibzeit(en). Eingescannte Seiten werden nicht dauerhaft gespeichert.</p>';
+   return '<details class="archive-entry"><summary><span>'+esc(t.day+' · '+t.title)+'</span><span class="tag">'+status+'</span></summary><div class="archive-entry-body">'+details+
+     (snap?.date?'<p class="muted small">Eingereicht: '+esc(new Date(snap.date).toLocaleString('de-AT'))+'</p>':'')+
+     (!snap&&work?.date?'<p class="muted small">Zuletzt gesichert: '+esc(new Date(work.date).toLocaleString('de-AT'))+'</p>':'')+
+     '<div class="actions">'+btn('Übung ansehen','task:'+w+':'+t.id)+'</div></div></details>';
+  }).filter(Boolean);
+  const extras=(state.attempts||[]).filter(a=>String(a.key||'').startsWith('extra:'+w+':'));
+  extras.forEach(a=>{
+   const i=Number(String(a.key).split(':')[2]),topic=writingTopics[i];
+   items.push('<div class="task"><b>Zusätzliche Schreibübung: '+esc(topic?.title||a.key)+'</b><p class="muted small">Schreibzeit dokumentiert am '+esc(a.date||'unbekannt')+'. Kein digitaler Aufsatz gespeichert.</p></div>');
+  });
+  if(items.length)groups.push(fold('Woche '+(w+1)+' · ab '+monday(w),items.join(''),'blue',groups.length===0,items.length+' Einträge'));
+ }
+ const reportEntries=(state.reports||[]).slice().reverse().slice(0,20);
+ const transcripts=Object.entries(state.reviewDrafts||{}).filter(([_,v])=>v?.text);
+ return hero('Mein Lernarchiv','Frühere Übungen & Abgaben','Hier findest du deine gespeicherten Entwürfe und dokumentierten Arbeiten aus vergangenen Wochen. Bereits eingereichte Grammatiktexte werden als unveränderliche Kopie angezeigt.')+
+ (groups.length?groups.join(''):'<div class="notice">Noch keine gespeicherten Aufgaben gefunden. Beginne eine Grammatikübung; deine Eingaben werden automatisch gesichert.</div>')+
+ fold('Gespeicherte Texttranskriptionen',transcripts.length?transcripts.slice().reverse().map(([key,v])=>'<details><summary>'+esc(key)+' · '+esc(new Date(v.date).toLocaleDateString('de-AT'))+'</summary><div class="archive-text">'+esc(v.text)+'</div></details>').join(''):'<p class="muted">Noch keine Transkription gespeichert.</p>','teal',false,transcripts.length+' Texte')+
+ fold('Gespeicherte KI-Berichte',reportEntries.length?reportEntries.map(x=>'<details><summary>Bericht vom '+esc(new Date(x.date).toLocaleString('de-AT'))+'</summary><p>'+esc(x.report?.summary||'')+'</p></details>').join(''):'<p class="muted">Noch keine Berichte gespeichert.</p>','green',false,reportEntries.length+' Berichte');
+}
+
 function weekHeader(){
  const max=Math.max(currentWeek,7);
  return '<div class="week-switch"><label for="weekSelect">Trainingswoche</label><select id="weekSelect">'+Array.from({length:max+1},(_,i)=>'<option value="'+i+'"'+(week===i?' selected':'')+'>Woche '+(i+1)+' · ab '+monday(i)+'</option>').join('')+'</select></div>';
@@ -304,7 +386,7 @@ function voiceReportHtml(data){
 function review(){
  return hero('Fehler verstehen','Scan & Korrektur','Prüfe die Transkription deiner Handschrift. Die KI gibt Hinweise zu Grammatik und Textstruktur; zuerst versuchst du selbst zu korrigieren.')+
  fold('1 · Seiten hochladen','<p class="muted small">PDF/JPG/PNG · maximal 2 MB pro Datei, 3 MB insgesamt. Die Scans verlassen dein Gerät erst, wenn du die KI-Analyse startest.</p><input id="scanUpload" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"><p id="fileNames" class="small muted">'+esc(scans.map(f=>f.name).join(' · ')||'Keine Dateien ausgewählt')+'</p><div class="notice">Entferne vor der KI-Analyse Namen, Schule oder andere persönliche Angaben. Der externe Anbieter verarbeitet die übermittelten Seiten; die App speichert keine Scans in einer zentralen Schülerdatenbank.</div><div class="actions">'+btn('Handschrift transkribieren','scan',true)+'</div><p id="scanStatus" class="status"></p>')+
- fold('2 · Transkription überprüfen','<label for="transcript">Transkription bearbeiten</label><textarea id="transcript" rows="10" placeholder="Hier erscheint die erkannte Handschrift; du kannst deinen Text auch selbst einfügen.">'+esc(transcription)+'</textarea><div class="actions">'+btn('Geführtes Feedback anfordern','reviewText',true)+'</div><p id="reviewStatus" class="status"></p>')+
+ fold('2 · Transkription überprüfen','<label for="transcript">Transkription bearbeiten</label><textarea id="transcript" rows="10" placeholder="Hier erscheint die erkannte Handschrift; du kannst deinen Text auch selbst einfügen.">'+esc(state.reviewDrafts?.[reviewKey()]?.text??transcription)+'</textarea><p id="reviewAutosaveStatus" class="muted small">Eingaben werden automatisch gesichert.</p><div class="actions">'+btn('Geführtes Feedback anfordern','reviewText',true)+'</div><p id="reviewStatus" class="status"></p>')+
  fold('3 · Feedback und Verbesserungen','<div id="reportArea">'+(aiReport?reportHTML(aiReport):'<p class="muted">Noch keine Analyse vorhanden.</p>')+'</div>');
 }
 function reportHTML(r){
@@ -382,6 +464,7 @@ function progress(){
  fold('Wortschatzentwicklung','<p class="muted">Analysierte Textquellen: '+Object.keys(state.vocabSources||{}).length+'. Aktuelle Wortschatz-Ziele: '+(state.vocabGoals||[]).length+'.</p><div class="actions">'+btn('Zum Wortschatz →','go:vocabulary')+'</div>','green',false,'Ausdruck')+
  fold('Verlässlich angewendete Regeln',''+(master.length?master.map(([i,v])=>'<span class="tag" style="margin:5px">'+esc(grammarRules[+i][0])+'</span>').join(''):'<p class="muted">Noch keine wiederholt überprüften Regeln. Dieses Feld wird mit tatsächlichem Feedback gefüllt.</p>'))+
  fold('Wiederholungsziele',''+(improve.length?improve.map(([i,v])=>'<div class="task">'+esc(grammarRules[+i][0])+' · '+v.missed+' × im späteren Schreiben unsicher</div>').join(''):'<p class="muted">Noch keine zuverlässig erkannten Schwächen aus späteren Texten.</p>'))+
+ fold('Vergangene Abgaben & Entwürfe','<p class="muted">Gespeicherte Texte, frühere Wochen und dokumentierte Übungen.</p><div class="actions">'+btn('Übungsarchiv öffnen →','go:history',true)+'</div>','teal',false,'Archiv')+
  fold('Aufgaben aus Vorwochen',''+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
  parentReportPanel()+window.AcademySync.panel()+
  fold('Datensicherung','<p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
@@ -497,6 +580,7 @@ async function fileToBase64(file){
 }
 async function callAI(mode){
  const status=el(mode==='scan'?'scanStatus':mode==='grammar'?'grammarStatus':'reviewStatus');
+ persistVisibleDraft();
  const userText=mode==='review'?el('transcript').value.trim():mode==='grammar'?el('ownText').value.trim():'';
  if(mode==='scan'&&!scans.length){status.textContent='Bitte zuerst Seiten auswählen.';return}
  if(mode!=='scan'&&userText.length<80){status.textContent='Für eine sinnvolle Korrektur ist mehr zusammenhängender Text nötig.';return}
@@ -518,6 +602,7 @@ async function callAI(mode){
   if(mode==='scan'){
    transcription=data.transcription||'';
    el('transcript').value=transcription;
+   persistVisibleDraft();
    status.textContent='Transkription bereit. Bitte alle unklaren Stellen prüfen.';
   }else{
    aiReport=data;
@@ -530,13 +615,14 @@ async function callAI(mode){
    status.textContent='Feedback fertig. Wiederholungsziele im Dashboard aktualisiert.';
   }
  }catch(error){
-  status.textContent='Keine KI-Analyse möglich: '+error.message+'. Es wurde keine Bewertung erfunden.';
+  const networkFailure=error instanceof TypeError||/Failed to fetch|NetworkError|fetch failed/i.test(String(error.message));
+  status.textContent=networkFailure?'KI-Dienst nicht erreichbar. Dein Text ist lokal gespeichert. Prüfe Verbindung oder Server-Konfiguration; es wurde keine Bewertung erfunden.':'Keine KI-Analyse möglich: '+error.message+'. Dein Text bleibt gespeichert; es wurde keine Bewertung erfunden.';
  }
 }
 function command(c){
  if(c.startsWith('go:'))return goto(c.slice(3));
  if(c.startsWith('task:')){const [,w,id]=c.split(':');return taskOpen(+w,id)}
- if(c.startsWith('choose:')){selectedExercise=c.slice(7);return render()}
+ if(c.startsWith('choose:')){persistVisibleDraft();selectedExercise=c.slice(7);return render()}
  if(c.startsWith('model:')){const i=c.slice(6),x=el('solution'+i),attempt=el('fix'+i);if(!attempt||attempt.value.trim().length<6){alert('Bitte zuerst einen eigenen Korrekturversuch eingeben.');return}if(x)x.classList.toggle('hidden');return}
  if(c.startsWith('back:')){week=+c.slice(5);return taskOpen(week,'g1')}
  if(c==='backlog'){const first=overdue()[0];if(first)return taskOpen(first.week,first.missing[0].id);return}
@@ -573,6 +659,8 @@ function command(c){
    return;
   }
   state.completed[key]={date:new Date().toISOString(),kind:'grammar',status:'Textarbeit dokumentiert; Korrekturen noch nicht fachlich geprüft'};
+  state.submissions=state.submissions||{};
+  if(!state.submissions[key])state.submissions[key]={text:txt,corrections:{...corrections},date:new Date().toISOString(),status:'Eingereicht · nicht fachlich bewertet'};
   recordVocabulary(txt,'grammar:'+key,t.title);
   save();
   el('grammarStatus').textContent='Ausarbeitung gespeichert. Die Korrekturen müssen noch fachlich oder durch die KI überprüft werden, bevor eine Regel als beherrscht gilt.';
@@ -602,11 +690,12 @@ function command(c){
  if(c==='vocabSampleAnalyze'){const sample=el('vocabSample').value.trim();if(sample.length<50){el('vocabMessage').textContent='Bitte mindestens 50 Zeichen eines eigenen Textes eingeben.';return;}recordVocabulary(sample,'sample:'+Date.now(),'Eigene Textprobe');render();return}
  if(c.startsWith('sync')||c.startsWith('parentRefresh')||c==='parentLogout')return window.AcademySync.command(c);
  if(c==='sendParentReport')return sendParentReport();
- if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
+ if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),key:reviewKey(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
  if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
 }
 async function importProgress(e){try{const f=e.target.files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.app!=='DeutschSchreibakademie'||!obj.state||!Array.isArray(obj.state.attempts))throw Error('Ungültiges Backup');if(!confirm('Bisherigen lokalen Stand ersetzen?'))return;state={...empty(),...obj.state};save();render()}catch(e){alert('Import fehlgeschlagen: '+e.message)}}
+window.addEventListener('pagehide',persistVisibleDraft);
 window.AcademySync.init({getState:()=>state,applyState:remote=>{const keep={deadline:state.deadline,writingActive:state.writingActive,oralDeadline:state.oralDeadline,oralActive:state.oralActive};state={...empty(),...remote,...keep};localStorage.setItem(KEY,JSON.stringify(state));},getPage:()=>page,render,planFor,weekIdx,grammarRules});
 render();
 setInterval(()=>{const now=weekIdx();if(now!==currentWeek){currentWeek=now;if(page==='home')render()}if(page==='writing')tick();if(page==='oral')tickOral()},1000);
