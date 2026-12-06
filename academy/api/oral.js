@@ -32,14 +32,14 @@ export default async function handler(req,res){
     'Gib höchstens drei umsetzbare Verbesserungen und eine kurze positive Rückmeldung. Keine numerische Note.',
     'Antworte ausschließlich als gültiges JSON: {"transcript":"wörtliche Transkription","strengths":["belegte Stärke"],"structure":"klarer Befund zu Einleitung/Hauptteil/Schluss","logic":"Argumente und Begründungen","grammar":"konkrete sprachliche Korrekturen mit Zitaten aus gesprochener Passage","fluency":"wohlwollende Einschätzung, Unsicherheit benennen","improvements":[{"issue":"konkretes Ziel","reason":"belegter Grund mit Ausschnitt","tip":"so beim nächsten Sprechen verbessern"}]}.'
   ].join('\n');
-  const model=process.env.GEMINI_MODEL||'gemini-2.5-flash';
+  const model=process.env.GEMINI_MODEL||'gemini-3.5-flash';
   const response=await fetch(API_ROOT+encodeURIComponent(model)+':generateContent',{
    method:'POST',
    headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},
    body:JSON.stringify({contents:[{role:'user',parts:[{text:instruction},{inline_data:{mime_type:mime,data:base64}}]}],generationConfig:{temperature:0.15,responseMimeType:'application/json'}})
   });
   const upstream=await response.json().catch(()=>({}));
-  if(!response.ok)return res.status(502).json({error:'Der KI-Dienst konnte die Aufnahme nicht verarbeiten ('+response.status+').'});
+  if(!response.ok)return res.status(502).json({error:response.status===404?'Das KI-Modell ('+model+') ist für dieses Google-Projekt nicht verfügbar (404).':'Der KI-Dienst konnte die Aufnahme nicht verarbeiten ('+response.status+').'});
   const body=upstream?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
   let parsed;try{parsed=JSON.parse(body)}catch{return res.status(502).json({error:'Der KI-Dienst lieferte keine gültige Audioauswertung.'})}
   if(typeof parsed.transcript!=='string'||!Array.isArray(parsed.improvements)||!Array.isArray(parsed.strengths))return res.status(502).json({error:'Die Audioauswertung ist unvollständig.'});
