@@ -20,7 +20,7 @@ function validSecret_(provided){
 function clean_(obj){
  const src=safeObj_(obj);
  const out={};
- ['completed','grammarWork','mastery','masteryEvidence','rulesViewed','oralDone','writingTopicByWeek','vocabSources'].forEach(k=>out[k]=safeObj_(src[k]));
+ ['completed','grammarWork','submissions','reviewDrafts','mastery','masteryEvidence','rulesViewed','oralDone','writingTopicByWeek','vocabSources'].forEach(k=>out[k]=safeObj_(src[k]));
  ['attempts','reports','oralReports','vocabGoals'].forEach(k=>out[k]=Array.isArray(src[k])?src[k]:[]);
  out.parentLastSent=src.parentLastSent||null;
  // Timers, currently selected page, voice blobs and scans are deliberately not synced.
@@ -28,7 +28,7 @@ function clean_(obj){
 }
 function merge_(server,client){
  const a=clean_(server),b=clean_(client),out={};
- for(const key of ['completed','grammarWork','masteryEvidence','rulesViewed','oralDone','vocabSources']){
+ for(const key of ['completed','grammarWork','submissions','reviewDrafts','masteryEvidence','rulesViewed','oralDone','vocabSources']){
   const combined=Object.assign({},a[key]);
   Object.keys(b[key]).forEach(k=>{
    if(!combined[k])combined[k]=b[key][k];
