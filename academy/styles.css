@@ -187,3 +187,13 @@ body.mobile-preview .vocab-grid{grid-template-columns:1fr}
 .parent-task.done{background:#edf8f0;color:#256946}
 .parent-task.open{background:#fff4eb;color:#8b461c}
 @media(max-width:700px){.sync-panel{padding:12px 13px;margin:12px 0}.sync-panel .section-head strong{font-size:14px}.sync-panel .actions .btn{flex:1}}
+
+/* Archived student work: compact mobile-first, read-only view */
+.archive-entry{border:1px solid #e0e8f3;border-radius:12px;margin:12px 0;background:#fff;overflow:hidden}
+.archive-entry>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;cursor:pointer;font-weight:650;color:#173454}
+.archive-entry>summary::-webkit-details-marker{display:none}
+.archive-entry[open]>summary{background:#edf5ff;border-bottom:1px solid #e0e8f3}
+.archive-entry-body{padding:14px 15px;line-height:1.55}
+.archive-entry-body details{margin:12px 0}
+.archive-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fd;border-left:3px solid #6492d0;border-radius:7px;padding:13px 15px;line-height:1.7;color:#233148}
+@media(max-width:700px){.archive-entry>summary{padding:11px 10px;flex-wrap:wrap;font-size:13px}.archive-entry-body{padding:12px 10px}.archive-text{padding:10px;font-size:13px}}
