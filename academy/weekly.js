@@ -589,6 +589,10 @@ async function callAI(mode){
  }
  status.textContent='Anfrage wird verarbeitet …';
  try{
+  const healthResponse=await fetch('/api/analyze?health=1',{cache:'no-store'});
+  if(!healthResponse.ok)throw Error('Der KI-Endpunkt ist momentan nicht erreichbar. Bitte die Vercel-Bereitstellung prüfen.');
+  const health=await healthResponse.json();
+  if(!health.ready)throw Error('Die KI-Korrektur ist noch nicht eingerichtet: GEMINI_API_KEY fehlt in Vercel. Dein Entwurf wurde lokal gespeichert.');
   let uploaded=[];
   if(mode==='scan'){
    for(const file of scans)uploaded.push({name:file.name,mimeType:file.type,base64:await fileToBase64(file)});
@@ -609,6 +613,8 @@ async function callAI(mode){
    markRules(data);
    if(mode==='review'){
     recordVocabulary(userText,'review:'+selectedExercise+':'+state.attempts.length,'Transkription · '+(selected?.title||'Schreibarbeit'));
+    state.reports=state.reports||[];
+    state.reports.push({date:new Date().toISOString(),key:reviewKey(),report:data});save();
     el('reportArea').innerHTML=reportHTML(data);
     el('reportArea').querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>command(b.dataset.cmd));
    }
