@@ -193,15 +193,14 @@ function reviewKey(){
 }
 function historyPage(){
  const groups=[];
- const max=Math.max(currentWeek,7);
+ const max=currentWeek;
  for(let w=max;w>=0;w--){
   const tasks=planFor(w);
   const items=tasks.map(t=>{
    const key=w+':'+t.id;
    const work=state.grammarWork?.[key],snap=state.submissions?.[key],doneRecord=state.completed?.[key];
    const attempts=(state.attempts||[]).filter(a=>a.key===key);
-   if(!work&&!snap&&!doneRecord&&!attempts.length)return '';
-   const status=snap?'✓ Eingereicht':doneRecord?'✓ Dokumentiert':work?'Entwurf gespeichert':'Schreibversuch';
+   const status=snap?'✓ Eingereicht':doneRecord?'✓ Dokumentiert':work?'Entwurf gespeichert':attempts.length?'Schreibversuch':'Noch nicht begonnen';
    const details=t.kind==='grammar'?
      '<p class="muted small">Dein eigener Text und deine Korrekturen:</p>'+
      (snap?.text||work?.text?'<div class="archive-text">'+esc(snap?.text||work?.text)+'</div>':'<p class="muted">Noch kein eigener Absatz gespeichert.</p>')+
@@ -221,7 +220,7 @@ function historyPage(){
  }
  const reportEntries=(state.reports||[]).slice().reverse().slice(0,20);
  const transcripts=Object.entries(state.reviewDrafts||{}).filter(([_,v])=>v?.text);
- return hero('Mein Lernarchiv','Frühere Übungen & Abgaben','Hier findest du deine gespeicherten Entwürfe und dokumentierten Arbeiten aus vergangenen Wochen. Bereits eingereichte Grammatiktexte werden als unveränderliche Kopie angezeigt.')+
+ return hero('Mein Lernarchiv','Frühere Übungen & Abgaben','Alle bisherigen Wochenaufgaben bleiben einsehbar – auch offene Übungen. Gespeicherte Entwürfe und bereits eingereichte Grammatiktexte sind direkt darunter dokumentiert.')+
  (groups.length?groups.join(''):'<div class="notice">Noch keine gespeicherten Aufgaben gefunden. Beginne eine Grammatikübung; deine Eingaben werden automatisch gesichert.</div>')+
  fold('Gespeicherte Texttranskriptionen',transcripts.length?transcripts.slice().reverse().map(([key,v])=>'<details><summary>'+esc(key)+' · '+esc(new Date(v.date).toLocaleDateString('de-AT'))+'</summary><div class="archive-text">'+esc(v.text)+'</div></details>').join(''):'<p class="muted">Noch keine Transkription gespeichert.</p>','teal',false,transcripts.length+' Texte')+
  fold('Gespeicherte KI-Berichte',reportEntries.length?reportEntries.map(x=>'<details><summary>Bericht vom '+esc(new Date(x.date).toLocaleString('de-AT'))+'</summary><p>'+esc(x.report?.summary||'')+'</p></details>').join(''):'<p class="muted">Noch keine Berichte gespeichert.</p>','green',false,reportEntries.length+' Berichte');
