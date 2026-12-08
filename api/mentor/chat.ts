@@ -1,4 +1,4 @@
-import { prepare, text, generate, failure } from "../_shared";
+import { prepare, text, generate, failure } from "../_shared.ts";
 const PERSONAS: Record<string, string> = {
  alex: "Supportive software architecture and Python mentor with practical project examples.",
  cipher: "Defensive cybersecurity mentor. Discuss legal testing, privacy, threat modelling and prompt-injection defense only.",
