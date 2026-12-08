@@ -1,22 +1,25 @@
-name: Sync from AI Studio Repository
+name: Safe Sync from AI Studio Repository
 
 on:
   workflow_dispatch:
-
   schedule:
     - cron: "*/30 * * * *"
 
 permissions:
   contents: write
 
+concurrency:
+  group: ai-studio-upstream-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Vercel repository
+      - name: Checkout Vercel repository (preserve local commits)
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Configure Git
@@ -24,22 +27,24 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Add AI Studio repository
+      - name: Fetch AI Studio repository
         run: |
           git remote add upstream https://github.com/onlinefirst2026-beep/DavOnLine1st.git
           git fetch upstream main
 
-      - name: Sync AI Studio version
+      - name: Safely merge upstream changes without discarding local changes
         run: |
           git checkout main
-          git reset --hard upstream/main
+          if git merge-base HEAD upstream/main >/dev/null 2>&1; then
+            git merge --no-edit --no-ff upstream/main || {
+              echo "::error::AI Studio update conflicts with OnlineFirst improvements. No reset or force push performed."
+              git merge --abort || true
+              exit 1
+            }
+          else
+            echo "::error::Unrelated histories. Manual review required; no destructive overwrite performed."
+            exit 1
+          fi
 
-      - name: Restore sync workflow
-        run: |
-          git checkout origin/main -- .github/workflows/sync-from-ai-studio.yml || true
-
-      - name: Push updates to Vercel repository
-        run: |
-          git add -A
-          git commit -m "Sync from AI Studio" || echo "No changes to commit"
-          git push origin main --force
+      - name: Push only a non-destructive merge
+        run: git push origin main
