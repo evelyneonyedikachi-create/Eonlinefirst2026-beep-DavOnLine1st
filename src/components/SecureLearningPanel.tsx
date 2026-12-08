@@ -11,7 +11,7 @@ export const SecureLearningPanel: React.FC<{
   progress: UserProgressState;
   onRestoreProgress: (progress: UserProgressState) => void;
 }> = ({progress,onRestoreProgress}) => {
-  const available=import.meta.env.VITE_AI001_PRIVATE_ACCOUNTS==="true";
+  const available=(import.meta as any).env?.VITE_AI001_PRIVATE_ACCOUNTS==="true";
   const [session,setSession]=useState<Session|null>(null);
   const [loading,setLoading]=useState(false);
   const [mode,setMode]=useState<"signIn"|"invite">("signIn");
