@@ -39,6 +39,7 @@ export const AiMentorChat: React.FC<AiMentorChatProps> = ({
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("alex");
   const [inputMessage, setInputMessage] = useState<string>("");
   const [isSending, setIsSending] = useState<boolean>(false);
+  const [apiError, setApiError] = useState<string>("");
   const [safetyNoticeAcknowledged, setSafetyNoticeAcknowledged] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("onlinefirst_ai_safety_acknowledged") === "true";
@@ -100,6 +101,26 @@ print("Model coefficients:", model.coef_)`
     }
   };
 
+  const requestMentor = async (endpoint: string, payload: Record<string, unknown>) => {
+    let code = sessionStorage.getItem("onlinefirst_ai_access_code") || "";
+    if (!code) {
+      code = window.prompt("Private AI Studio evaluator access code (from your parent or educator):")?.trim() || "";
+      if (!code) throw new Error("AI access code not entered. Your saved learning work is unaffected.");
+      sessionStorage.setItem("onlinefirst_ai_access_code", code);
+    }
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-OnlineFirst-Access": code },
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 403) sessionStorage.removeItem("onlinefirst_ai_access_code");
+      throw new Error(data.error || "AI service unavailable. Please try again later.");
+    }
+    return data;
+  };
+
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!inputMessage.trim() || isSending) return;
@@ -117,19 +138,14 @@ print("Model coefficients:", model.coef_)`
     setIsSending(true);
 
     try {
-      const response = await fetch("/api/mentor/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: userMsg.text,
-          persona: selectedPersonaId,
-          careerContext: committedCareerTitle,
-          userLevel: `Level ${progress.level}`,
-          currentSprint: `Sprint ${progress.completedSprints.length + 1}`,
-        }),
+      const data = await requestMentor("/api/mentor/chat", {
+        message: userMsg.text,
+        persona: selectedPersonaId,
+        careerContext: committedCareerTitle,
+        userLevel: `Level ${progress.level}`,
+        currentSprint: `Sprint ${progress.completedSprints.length + 1}`,
       });
-
-      const data = await response.json();
+      setApiError("");
       const mentorReply: MentorMessage = {
         id: `mentor-${Date.now()}`,
         sender: "mentor",
@@ -142,7 +158,9 @@ print("Model coefficients:", model.coef_)`
       setMessages((prev) => [...prev, mentorReply]);
       sound.playXpGain();
       onAwardXp(15); // Reward +15 XP for asking questions!
-    } catch {
+    } catch (error) {
+      const problem = error instanceof Error ? error.message : "The AI service is currently unavailable.";
+      setApiError(problem);
       const fallbackReply: MentorMessage = {
         id: `mentor-fallback-${Date.now()}`,
         sender: "mentor",
@@ -162,33 +180,18 @@ print("Model coefficients:", model.coef_)`
     setIsReviewing(true);
 
     try {
-      const response = await fetch("/api/mentor/review", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          codeOrProject: codeSnippet,
-          sprintTitle: committedCareerTitle || "AI Development",
-          language: "python",
-        }),
+      const data = await requestMentor("/api/mentor/review", {
+        codeOrProject: codeSnippet,
+        sprintTitle: committedCareerTitle || "AI Development",
+        language: "python",
       });
-
-      const data = await response.json();
       setReviewResult(data);
+      setApiError("");
       sound.playXpGain();
-      onAwardXp(50); // Reward +50 XP for code submission!
-    } catch {
-      setReviewResult({
-        score: 92,
-        coolFactor: "🔥 9.6 / 10",
-        feedback: "Awesome code structure! Your Pandas feature creation is clean and your Scikit-Learn pipeline works great.",
-        optimizations: [
-          "Use vectorized operations instead of row iteration.",
-          "Add try/except error handling for Yahoo Finance rate limits.",
-          "Wrap the prediction into an interactive Streamlit UI.",
-        ],
-        nextChallenge: "Hook this script up to send a Discord notification on moving average crossover!",
-        isFallback: true,
-      });
+      onAwardXp(50); // Award original review XP only after a real response.
+    } catch (error) {
+      setReviewResult(null);
+      setApiError(error instanceof Error ? error.message : "Review unavailable. No score or XP was awarded.");
     } finally {
       setIsReviewing(false);
     }
@@ -200,25 +203,15 @@ print("Model coefficients:", model.coef_)`
     setChallengeCompleted(false);
 
     try {
-      const response = await fetch("/api/mentor/challenge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          careerId: committedCareerTitle,
-          userLevel: `Level ${progress.level}`,
-        }),
+      const data = await requestMentor("/api/mentor/challenge", {
+        careerId: committedCareerTitle,
+        userLevel: `Level ${progress.level}`,
       });
-
-      const data = await response.json();
       setChallenge(data);
+      setApiError("");
       sound.playTab();
-    } catch {
-      setChallenge({
-        title: "Micro-Hack: Stock Trend Predictor Experiment",
-        xpReward: 150,
-        objective: "Adjust the moving average window from 7 days to 21 days in your Python regression model and observe if prediction variance shrinks.",
-        hint: "Look at the Mean Squared Error metric in your output console.",
-      });
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : "Challenge generation unavailable.");
     } finally {
       setIsLoadingChallenge(false);
     }
@@ -234,6 +227,7 @@ print("Model coefficients:", model.coef_)`
 
   return (
     <div className="space-y-8">
+      {apiError && <div role="alert" className="rounded-xl border border-amber-400/40 bg-amber-500/10 text-amber-100 p-4 text-sm">AI service notice: {apiError}. Your local progress and existing projects remain available.</div>}
       {/* Studio Header Banner in Frosted Glass */}
       <div className="relative rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 p-6 md:p-8 overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#00f2ff]/10 rounded-full blur-3xl pointer-events-none" />
@@ -562,9 +556,9 @@ print("Model coefficients:", model.coef_)`
                   </div>
                   <div>
                     <span className="text-base font-mono uppercase text-slate-300 font-semibold block">
-                      Architectural Quality
+                      AI learning estimate (not a grade)
                     </span>
-                    <span className="font-bold text-white text-lg">Approved for Production Build</span>
+                    <span className="font-bold text-white text-lg">Indicative review — verify by running tests</span>
                   </div>
                 </div>
 
