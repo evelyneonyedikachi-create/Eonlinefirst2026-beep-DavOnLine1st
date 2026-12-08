@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><title>Deutsch Schreibakademie · Geschützte Lernprofile</title><link rel="stylesheet" href="/styles.css"><style>
+.portal{max-width:860px;margin:36px auto;padding:18px}.portal-card{background:#fff;border:1px solid #dfe7f3;border-radius:16px;padding:24px;margin:15px 0}.portal input{display:block;width:100%;margin:7px 0 15px;padding:12px;border:1px solid #c9d6e8;border-radius:9px}.portal button{padding:10px 14px;border:1px solid #b6c8e2;border-radius:9px;background:#225bb0;color:white;cursor:pointer;margin:5px 6px 6px 0}.portal button.secondary{background:white;color:#1c437f}.portal button:disabled{opacity:.55;cursor:not-allowed}.portal .notice{font-size:14px}.portal .muted{color:#60738d}.portal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:13px}.portal-card h1{font-size:25px}.portal h2{font-size:18px}.portal [hidden]{display:none!important}.portal code{overflow-wrap:anywhere}#notice{white-space:pre-wrap}#backupFile{border:1px dashed #8ca3bd}</style></head>
+<body><main class="portal">
+<a href="/" class="muted">← Deutsch Schreibakademie</a>
+<div class="portal-card"><p class="eyebrow">Geschützter Bereich · nur eingeladene Personen</p><h1>Lernprofile & Datensicherung</h1><p>Die bestehende Lernumgebung und alle bisherigen Daten auf diesem Gerät bleiben erhalten. Die Übertragung in das private Profil erfolgt nur nach einer bewussten Sicherung und ausdrücklicher Bestätigung.</p><div id="notice" role="status" aria-live="polite" class="notice">Bitte anmelden. Keine öffentliche Registrierung.</div></div>
+<section id="login" class="portal-card">
+<h2>Anmeldung</h2><form id="loginForm"><label for="email">E-Mail-Adresse</label><input id="email" type="email" autocomplete="username" required><label for="password">Passwort</label><input id="password" type="password" autocomplete="current-password" required><button type="submit">Anmelden</button></form>
+<p class="muted">Konten werden ausschließlich vom Betreiber eingeladen und freigeschaltet. Eine offene Registrierung ist nicht verfügbar.</p>
+</section>
+<section id="account" class="portal-card" hidden><div class="portal-grid"><div><h2>Angemeldeter Zugang</h2><p id="identity" class="muted"></p><button id="refresh" type="button" class="secondary">Aktualisieren</button><button id="logout" type="button" class="secondary">Abmelden</button></div><div><h2>Gesicherte Profile</h2><div id="profiles"></div></div></div></section>
+<section id="profileAction" class="portal-card" hidden>
+<h2>Ausgewähltes Lernprofil</h2><p id="selectedLabel"></p><p id="selectedRevision" class="muted"></p>
+<div class="portal-grid">
+<div><h3>Sicherung lesen</h3><button type="button" id="downloadCloud" class="secondary">Gespeicherten Cloudstand exportieren</button><p class="muted">Vollständiger Export nur mit Berechtigung für dieses Profil.</p></div>
+<div id="learnerImport"><h3>Erstes lokales Backup importieren</h3><p class="muted">Vor dem Hochladen auf jedem Gerät das JSON-Backup aus Fortschritte herunterladen und geschützt aufbewahren. Niemals eine andere Person als Lernprofil auswählen.</p><input id="backupFile" type="file" accept=".json,application/json"><button type="button" id="startImport">Vollständiges Backup sicher übernehmen</button><p id="importStatus" class="muted"></p></div>
+</div></section>
+<footer class="muted" style="padding:12px 0;font-size:12px">OnlineFirst · vertrauliche Bildungsdaten · kein öffentlicher Registrierungszugang · keine offizielle Schulnote</footer></main>
+<script type="module" src="/secure-profiles.js"></script></body></html>
