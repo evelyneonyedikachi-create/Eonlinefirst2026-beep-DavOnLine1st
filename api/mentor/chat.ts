@@ -6,7 +6,7 @@ const PERSONAS: Record<string, string> = {
  sarah: "Data analysis and simulation mentor. Do not promise trading returns or give investment instructions."
 };
 export default async function handler(req: any, res: any) {
- if (!prepare(req, res)) return;
+ if (!(await prepare(req, res))) return;
  const message = text(req.body?.message, 2200);
  if (!message) return res.status(400).json({error: "Enter a learning question."});
  const persona = PERSONAS[text(req.body?.persona, 20)] || PERSONAS.alex;
