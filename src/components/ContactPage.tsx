@@ -76,10 +76,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       sound.playLevelUp();
       setSubmitted(true);
     } catch (err: any) {
-      console.error("Submission failed:", err);
-      // Fallback graceful success for offline/sandbox mode
-      sound.playLevelUp();
-      setSubmitted(true);
+      setErrorMessage(err instanceof Error ? err.message : "The request was not delivered. Please try again later.");
+      setSubmitted(false);
     } finally {
       setIsSubmitting(false);
     }
