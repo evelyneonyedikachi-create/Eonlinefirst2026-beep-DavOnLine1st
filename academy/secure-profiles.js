@@ -36,7 +36,7 @@ async function reloadProfiles(){
  signedIn(true);
  $('identity').textContent=session.user.email||'Authentifiziert';
  const [records,access]=await Promise.all([
-  db('/academy_learners?select=id,label,owner_auth_id,created_at&order=created_at.asc'),
+  db('/academy_learners?select=id,label,created_at&order=created_at.asc'),
   db('/academy_access?select=learner_id,role')
  ]);
  profiles=Array.isArray(records)?records:[];const grants=Array.isArray(access)?access:[];
