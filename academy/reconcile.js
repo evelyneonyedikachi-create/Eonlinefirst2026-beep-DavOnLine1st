@@ -55,12 +55,31 @@ function mergeState(left,right){
   else {if(canonical(a[key])!==canonical(b[key]))note(key,[a[key],b[key]]);out[key]=prefer(a[key],b[key]);}
  }
  DICTS.forEach(k=>out[k]=dict(k,a[k],b[k]));
- ARRAYS.forEach(k=>out[k]=union(a[k],b[k]));
+ function mergeList(path,leftList,rightList){
+  const records=new Map();
+  function identity(item){
+   if(!item||typeof item!=='object')return 'literal:'+canonical(item);
+   if(item.id!==undefined&&item.id!==null)return 'id:'+String(item.id);
+   if(item.key&&item.date)return 'keydate:'+String(item.key)+'|'+String(item.date);
+   return 'json:'+canonical(item);
+  }
+  for(const item of [...(Array.isArray(leftList)?leftList:[]),...(Array.isArray(rightList)?rightList:[])]){
+   const id=identity(item);
+   if(!records.has(id)){records.set(id,clone(item));continue}
+   const previous=records.get(id);
+   if(canonical(previous)!==canonical(item)){
+    note(path+'['+id+']',[previous,item]);
+    records.set(id,prefer(previous,item));
+   }
+  }
+  return [...records.entries()].sort((x,y)=>x[0].localeCompare(y[0])).map(x=>x[1]);
+ }
+ ARRAYS.forEach(k=>out[k]=mergeList(k,a[k],b[k]));
  const ae=plain(a.examPractice),be=plain(b.examPractice);
  const exam=dict('examPractice.settings',ae,be);
  exam.drafts=dict('examPractice.drafts',ae.drafts,be.drafts);
  exam.checks=dict('examPractice.checks',ae.checks,be.checks);
- exam.sessions=union(ae.sessions,be.sessions);exam.deadline=null;out.examPractice=exam;
+ exam.sessions=mergeList('examPractice.sessions',ae.sessions,be.sessions);exam.deadline=null;out.examPractice=exam;
  out.deadline=null;out.writingActive=null;out.oralDeadline=null;out.oralActive=null;
  out.selectedWeek=Math.max(Number(a.selectedWeek)||0,Number(b.selectedWeek)||0);
  out.parentLastSent=prefer(a.parentLastSent||null,b.parentLastSent||null);
