@@ -466,6 +466,44 @@ function vocabCard(v,frequency,goals){
  '<p class="muted small"><b>Hinweis:</b> '+esc(v.note)+'</p></div>';
 }
 
+
+const BACKUP_RECEIPT_KEY='dsa_backup_receipt_v2';
+function backupReceipt(){
+ try{return JSON.parse(localStorage.getItem(BACKUP_RECEIPT_KEY)||'null')}catch{return null}
+}
+function backupPanel(){
+ const receipt=backupReceipt();
+ const last=receipt?.at?new Date(receipt.at).toLocaleString('de-AT'):'Noch kein heruntergeladenes Backup auf diesem Gerät bestätigt';
+ return '<div class="notice" style="border-left:4px solid #2a66bd"><b>Datensicherung vor Profilumstellung</b>'+
+ '<p>Bevor Handy und Laptop verbunden werden, muss auf jedem Gerät ein eigenes Backup heruntergeladen und aufbewahrt werden. Bereits vorhandene Arbeiten werden nicht automatisch durch ein anderes Gerät ersetzt.</p>'+
+ '<p class="muted small">Letzter lokaler Sicherungsvorgang: '+esc(last)+'</p>'+
+ '<p class="muted small">'+(receipt?.sha256?'SHA-256: <code>'+esc(receipt.sha256)+'</code>':'Ein Sicherungsnachweis erscheint nach dem Export.')+'</p>'+
+ '<div class="actions">'+btn('Vollständiges Backup herunterladen','export',true)+btn('Übungsarchiv öffnen','go:history')+'</div>'+
+ '<p class="muted small">Das ist eine Kopie der Daten dieses Browsers. Es erfolgt dabei kein Upload. Bewahre die JSON-Datei geschützt auf; sie kann persönliche Schülerarbeiten enthalten.</p></div>';
+}
+async function exportProgressBackup(){
+ persistVisibleDraft();
+ const copy=JSON.parse(JSON.stringify(state));
+ const payload=JSON.stringify({app:'DeutschSchreibakademie',version:2,exportedAt:new Date().toISOString(),state:copy},null,2);
+ let hash='';
+ if(globalThis.crypto?.subtle){
+   const buffer=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
+   hash=Array.from(new Uint8Array(buffer)).map(b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ const blob=new Blob([payload],{type:'application/json'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');a.href=url;
+ a.download='deutsch-schreibakademie-backup-'+new Date().toISOString().slice(0,10)+'.json';
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ try{localStorage.setItem(BACKUP_RECEIPT_KEY,JSON.stringify({at:new Date().toISOString(),sha256:hash,bytes:blob.size}))}catch{}
+ if(page==='progress')render();
+}
+function hasExistingProgress(){
+ return !!(Object.keys(state.completed||{}).length||Object.keys(state.grammarWork||{}).length||
+ (state.attempts||[]).length||(state.reports||[]).length||Object.keys(state.submissions||{}).length||
+ Object.keys(state.reviewDrafts||{}).length||Object.keys(state.examPractice?.drafts||{}).length||
+ (state.examPractice?.sessions||[]).length||Object.keys(state.vocabSources||{}).length);
+}
 function progress(){
  const missed=overdue(),master=Object.entries(state.mastery).filter(([k,v])=>v.passes>=2&&v.missed===0);
  const improve=Object.entries(state.mastery).filter(([k,v])=>v.passes>0&&v.missed>0);
@@ -477,7 +515,7 @@ function progress(){
  fold('Vergangene Abgaben & Entwürfe','<p class="muted">Gespeicherte Texte, frühere Wochen und dokumentierte Übungen.</p><div class="actions">'+btn('Übungsarchiv öffnen →','go:history',true)+'</div>','teal',false,'Archiv')+
  fold('Aufgaben aus Vorwochen',''+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
  window.AcademySync.panel()+
- fold('Datensicherung','<p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
+ fold('Datensicherung',backupPanel()+'<p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Für einen Gerätewechsel erst auf jedem Gerät ein eigenes Backup erstellen.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
 }
 function goto(p){if(page==='oral'&&p!=='oral'&&voiceRecording)stopVoiceRecording(true);page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
 function taskOpen(w,id){week=w;selectedExercise=id;ruleOpen=0;goto(id[0]==='g'?'grammar':'writing')}
@@ -707,10 +745,10 @@ function command(c){
  if(c==='vocabSampleAnalyze'){const sample=el('vocabSample').value.trim();if(sample.length<50){el('vocabMessage').textContent='Bitte mindestens 50 Zeichen eines eigenen Textes eingeben.';return;}recordVocabulary(sample,'sample:'+Date.now(),'Eigene Textprobe');render();return}
  if(c.startsWith('sync')||c.startsWith('parentRefresh')||c==='parentLogout')return window.AcademySync.command(c);
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),key:reviewKey(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
- if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
- if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
+ if(c==='export')return exportProgressBackup();
+ if(c==='clear'){alert('Aus Datenschutz- und Sicherungsgründen ist das vollständige Löschen während der Datenmigration gesperrt. Es wurden keine Lernfortschritte verändert.');return}
 }
-async function importProgress(e){try{const f=e.target.files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.app!=='DeutschSchreibakademie'||!obj.state||!Array.isArray(obj.state.attempts))throw Error('Ungültiges Backup');if(!confirm('Bisherigen lokalen Stand ersetzen?'))return;state={...empty(),...obj.state};save();render()}catch(e){alert('Import fehlgeschlagen: '+e.message)}}
+async function importProgress(e){try{const f=e.target.files[0];if(!f)return;const obj=JSON.parse(await f.text());if(obj.app!=='DeutschSchreibakademie'||!obj.state||!Array.isArray(obj.state.attempts))throw Error('Ungültiges Backup');if(hasExistingProgress()){alert('Auf diesem Gerät sind bereits Lernfortschritte vorhanden. Der Import wird NICHT durchgeführt, damit keine Daten verloren gehen. Bitte beide Geräte separat sichern; ein späterer Zusammenführungsprozess erhält beide Versionen.');return}if(!confirm('Backup in dieses bisher leere Lernprofil einlesen?'))return;state={...empty(),...obj.state};save();render()}catch(e){alert('Import fehlgeschlagen: '+e.message)}}
 window.addEventListener('pagehide',persistVisibleDraft);
 window.AcademySync.init({getState:()=>state,applyState:remote=>{const keep={deadline:state.deadline,writingActive:state.writingActive,oralDeadline:state.oralDeadline,oralActive:state.oralActive};state={...empty(),...remote,...keep};localStorage.setItem(KEY,JSON.stringify(state));},getPage:()=>page,render,planFor,weekIdx,grammarRules});
 render();
