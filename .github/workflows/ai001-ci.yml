@@ -74,6 +74,8 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Compile static preview
+        env:
+          VITE_AI001_PRIVATE_ACCOUNTS: "true"
         run: npm run build
       - name: Install free Chromium test runtime
         run: npx playwright install --with-deps chromium
