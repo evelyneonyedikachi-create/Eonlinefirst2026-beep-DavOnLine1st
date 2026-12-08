@@ -52,13 +52,30 @@ async function selectProfile(profile,accessRole){
  selected=profile;role=accessRole;current=null;
  $('selectedLabel').textContent=profile.label+' · Zugangsrolle: '+role;
  $('learnerImport').hidden=role!=='learner';
+ $('downloadCloud').hidden=role!=='learner';
  $('profileAction').hidden=false;
  try{
-  const result=await db('/academy_progress?learner_id=eq.'+encodeURIComponent(profile.id)+'&select=revision,data,updated_at&limit=1');
-  current=Array.isArray(result)?result[0]||null:null;
+  if(role!=='learner'){
+   const data=await db('/rpc/academy_summary_v1','POST',{p_learner:profile.id});
+   const summary=Array.isArray(data)?data[0]:data;
+   if(!summary||summary.learnerId!==profile.id)throw Error('Keine gültige autorisierte Zusammenfassung.');
+   $('selectedRevision').textContent='Nur freigegebene Lernübersicht: '+(summary.completedKeys?.length||0)+' Wochenaufgaben · '+(summary.writingAttempts||0)+' Schreibversuche · '+(summary.oralTopicsPractised||0)+' mündliche Themen · Stand Revision '+summary.revision+'.';
+   announce('Eltern und Tutorenzugänge sehen keine Rohtexte, kompletten Datensätze oder Migration-Backups.');
+   return;
+  }
+  current=await readCloudRecord(profile.id);
   $('selectedRevision').textContent=current?'Cloudstand: Revision '+current.revision+' · '+new Date(current.updated_at).toLocaleString('de-AT'):'Noch kein migrierter Lernstand. Das erste Backup kann ausschließlich durch den berechtigten Lernzugang importiert werden.';
-  announce('Profilzugang erfolgreich geprüft. Bestehende Datensätze bleiben unverändert.');
+  announce('Lernprofilzugang bestätigt; die bestehende Datenbank wurde nicht verändert.');
  }catch(e){fail(e);$('profileAction').hidden=true}
+}
+async function readCloudRecord(learnerId){
+ const result=await db('/academy_progress?learner_id=eq.'+encodeURIComponent(learnerId)+'&select=revision,data,updated_at&limit=1');
+ return Array.isArray(result)?result[0]||null:null;
+}
+async function sha256(data){
+ const bytes=typeof data==='string'?new TextEncoder().encode(data):data;
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
 }
 async function createLearner(){
  if(!session?.user?.id)throw Error('Anmeldung erforderlich.');
@@ -73,19 +90,57 @@ async function createLearner(){
 async function initialImport(){
  if(!selected||role!=='learner')throw Error('Dieses Profil erlaubt keine Lern-Datenimporte.');
  const file=$('backupFile').files?.[0];
- if(!file)throw Error('Bitte zuerst die eigenständig heruntergeladene vollständige JSON-Sicherung auswählen.');
- if(file.size>800000)throw Error('Backup über 800 KB: bitte zuerst sicheren Migrationsweg prüfen.');
- const fileData=JSON.parse(await file.text());
+ if(!file)throw Error('Bitte die vollständige JSON-Sicherung des jeweiligen Geräts auswählen.');
+ if(file.size>800000)throw Error('Backup über 800 KB: bitte zuerst einen geprüften Migrationsweg verwenden.');
+ const bytes=await file.arrayBuffer(),checksum=await sha256(bytes);
+ const payload=new TextDecoder().decode(bytes);
+ const fileData=JSON.parse(payload);
  if(fileData.app!=='DeutschSchreibakademie'||fileData.version!==2||!fileData.state||!Array.isArray(fileData.state.attempts))throw Error('Keine gültige v2-Academy-Sicherung.');
- if(!confirm('Die Datei wird diesem persönlichen Lernprofil zugeordnet. Bestehende Cloud-Daten werden NICHT überschrieben. Vorherige Sicherung geschützt aufbewahrt. Fortfahren?'))return;
- const result=await db('/rpc/academy_import_v2','POST',{p_learner:selected.id,p_snapshot:fileData.state,p_device:'browser-export'},'return=representation');
- const x=Array.isArray(result)?result[0]:result;
- if(!x?.backedUp)throw Error('Die unveränderliche Sicherung wurde nicht bestätigt. Kein Fortschrittswechsel.');
- if(x.conflict){$('importStatus').textContent='Zweites Backup sicher archiviert, aber NICHT über bestehende Fortschritte geschrieben. Zusammenführung ist erforderlich.';announce('Konflikt erkannt. Keine Daten überschrieben.');return}
- if(!x.applied)throw Error('Import wurde nicht bestätigt.');
- $('importStatus').textContent='✓ Import mit Revision '+x.revision+' bestätigt; lokale Originaldatei bleibt unverändert.';
- announce('Erstes Backup wurde unveränderlich archiviert und in dein berechtigtes Profil übernommen.');
- await selectProfile(selected,role);
+ if(!window.AcademyReconcile?.check)throw Error('Das geprüfte Zusammenführungsmodul ist nicht geladen.');
+ const source=window.AcademyReconcile.check(fileData.state);
+ $('importStatus').textContent='Prüfsumme (SHA-256): '+checksum+'. Vergleiche diese mit dem Sicherungsnachweis des Ursprungsgeräts. Originaldatei aufbewahren.';
+ if(!confirm('Sicherung geprüft? Die Originaldatei bleibt bei dir. Der Server legt vor jeder Zusammenführung einen eigenen Importbeleg ab. Weiter?'))return;
+ // First archive the raw source, even if a cloud record already exists.
+ const importResult=await db('/rpc/academy_import_v2','POST',
+ {p_learner:selected.id,p_snapshot:source,p_device:'device-backup-sha256:'+checksum},'return=representation');
+ const saved=Array.isArray(importResult)?importResult[0]:importResult;
+ if(!saved?.backedUp)throw Error('Der Server hat die Original-Sicherung nicht bestätigt. Keine Zusammenführung.');
+ if(saved.applied){
+  const fresh=await readCloudRecord(selected.id);
+  if(!fresh||window.AcademyReconcile.canonical(fresh.data)!==window.AcademyReconcile.canonical(source))throw Error('Import ist nicht exakt lesbar. Bitte keine weitere Migration durchführen.');
+  current=fresh;
+  $('importStatus').textContent='✓ Original archiviert, erste Migration überprüft. Revision '+fresh.revision+'. SHA-256 '+checksum;
+  announce('Erste Lernhistorie sicher übernommen; Browser-Original bleibt erhalten.');
+  return;
+ }
+ if(!saved.conflict)throw Error('Das Importergebnis wurde nicht bestätigt.');
+ // A second device is never allowed to replace a first device automatically.
+ const fresh=await readCloudRecord(selected.id);
+ if(!fresh)throw Error('Cloudstand nach Konflikt nicht lesbar.');
+ const merged=window.AcademyReconcile.mergeState(fresh.data,source);
+ if(JSON.stringify(merged.state).length>700000)throw Error('Kombinierte Historie überschreitet die sichere Größe. Originale sind archiviert; manuelle Prüfung nötig.');
+ const details='Eigene Einträge beider Geräte werden zusammengeführt.\n'+
+  'Schreibversuche: '+merged.stats.attempts+
+  '\nAbgaben: '+merged.stats.submissions+
+  '\nGrammatiktexte: '+merged.stats.grammarRecords+
+  '\nAbweichende Einträge: '+merged.stats.conflicts+
+  '\nBei Abweichungen bleiben beide Textversionen im Konfliktarchiv erhalten. Das automatische Auswählen einer Fassung ist keine schulische Qualitätsbewertung.\n'+
+  'Neue Cloudrevision nach ausdrücklicher Bestätigung speichern?';
+ if(!confirm(details)){announce('Original-Sicherung gespeichert; Zusammenführung nicht durchgeführt.');return}
+ const updated=await db('/rpc/academy_update_v2','POST',
+ {p_learner:selected.id,p_revision:fresh.revision,p_snapshot:merged.state,p_device:'verified-merge:'+checksum},'return=representation');
+ const result=Array.isArray(updated)?updated[0]:updated;
+ if(!result?.applied){
+  if(result?.conflict)throw Error('Cloudstand wurde gleichzeitig geändert. Beide Originale sind gesichert; bitte erneut mit der aktuellen Revision prüfen.');
+  throw Error('Zusammenführung nicht bestätigt. Beide Originale sind separat gespeichert.');
+ }
+ const verified=await readCloudRecord(selected.id);
+ if(!verified||Number(verified.revision)!==Number(result.revision)||
+ window.AcademyReconcile.canonical(verified.data)!==window.AcademyReconcile.canonical(merged.state))
+  throw Error('Verifikation nach Merge fehlgeschlagen. Keine weiteren Änderungen durchführen; beide Originale bleiben gesichert.');
+ current=verified;
+ $('importStatus').textContent='✓ Zusammenführung überprüft. Revision '+verified.revision+', '+merged.stats.conflicts+' abweichende Einträge mit beiden Fassungen archiviert. SHA-256 '+checksum;
+ announce('Beide Gerätehistorien sind in der Cloud zusammengeführt. Lokale Originaldateien bleiben unverändert. Die Freigabe zur automatischen Synchronisierung erfolgt erst nach gesondertem End-to-End-Test.');
 }
 async function downloadCloud(){
  if(!selected||!current)throw Error('Für dieses Profil liegt noch kein Cloudstand vor.');
