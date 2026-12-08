@@ -17,6 +17,7 @@ import {
   Info
 } from "lucide-react";
 import { SprintSubmissionData } from "../types";
+import { SPRINT_ASSESSMENT } from "../data/sprintAssessment";
 import { sound } from "../utils/soundEffects";
 
 interface SprintSubmissionFormProps {
@@ -131,8 +132,18 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
     onSubmitSprint(submissionData);
   };
 
+  const criteria=SPRINT_ASSESSMENT.find(x=>x.sprintId===sprintId);
   return (
     <div className="space-y-6">
+      {criteria && <details className="rounded-2xl border border-cyan-500/25 bg-cyan-950/10 p-4 text-slate-200">
+        <summary className="cursor-pointer font-semibold text-cyan-100">How your project will be reviewed (not an automatic grade)</summary>
+        <div className="mt-4 space-y-3">
+          {criteria.criteria.map(item=><div key={item.id} className="rounded-lg border border-white/10 p-3 text-sm">
+            <strong>{item.label}</strong><p>{item.evidence}</p><p className="text-xs text-slate-400 mt-1">Requires {item.verifier}</p>
+          </div>)}
+          <p className="text-xs text-amber-100">{criteria.safetyNote}</p>
+        </div>
+      </details>
       {/* 1. Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md shadow-lg">
         <div>
