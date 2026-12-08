@@ -19,4 +19,4 @@
 
 Existing browser progress is retained and merged into the first sync, rather than overwritten. Scans and audio files are not synced.
 
-**Email configuration is optional:** Only if you also need the old red **Fortschritt an Mama senden** email action to actually send messages do you need `RESEND_API_KEY`, `PARENT_REPORT_FROM` and `PARENT_REPORT_CODE`. The synchronized parent dashboard works without Resend.
+**Parent monitoring:** Use the private **Elternansicht** with `PARENT_VIEW_CODE`. The old manual email-report button and Resend endpoint have been removed; no Resend variables are required.
