@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "npm run test:regression && npm run lint && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "npm run test:regression && npm run test:security && npm run lint && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:regression": "node scripts/ai001-regression.mjs"
+    "test:regression": "node scripts/ai001-regression.mjs",
+    "test:security": "node --test scripts/ai001-security.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -24,7 +25,8 @@
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "@neondatabase/serverless": "1.2.2"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
