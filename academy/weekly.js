@@ -231,64 +231,6 @@ function weekHeader(){
  return '<div class="week-switch"><label for="weekSelect">Trainingswoche</label><select id="weekSelect">'+Array.from({length:max+1},(_,i)=>'<option value="'+i+'"'+(week===i?' selected':'')+'>Woche '+(i+1)+' · ab '+monday(i)+'</option>').join('')+'</select></div>';
 }
 
-function parentReportPayload(){
- const weeks=[];
- for(let w=Math.max(0,currentWeek-7);w<=currentWeek;w++){
-  const tasks=planFor(w);
-  weeks.push({
-   week:w+1,weekStart:monday(w),
-   completed:tasks.filter(t=>done(w,t.id)).length,
-   expected:tasks.length,
-   tasks:tasks.map(t=>({day:t.day,kind:t.kind,title:t.title,completed:done(w,t.id)}))
-  });
- }
- const strengths=Object.entries(state.mastery||{}).filter(([_,v])=>v&&v.passes>=2&&v.missed===0).map(([id,v])=>({rule:grammarRules[+id]?.[0]||'Regel',passes:v.passes}));
- const weaknesses=Object.entries(state.mastery||{}).filter(([_,v])=>v&&v.missed>0).map(([id,v])=>({rule:grammarRules[+id]?.[0]||'Regel',missed:v.missed}));
- const total=vocabularyTotals();
- return {
-  generatedAt:new Date().toISOString(),currentWeek:currentWeek+1,
-  currentWeekStart:monday(currentWeek),
-  weeks,
-  totalCompleted:Object.keys(state.completed||{}).length,
-  writingAttempts:(state.attempts||[]).length,
-  reviewedReports:(state.reports||[]).length,
-  oralTopicsPractised:Object.keys(state.oralDone||{}).length,
-  oralFeedbackReports:(state.oralReports||[]).length,
-  strengths:strengths.slice(0,15),weaknesses:weaknesses.slice(0,15),
-  vocabulary:{analysedSources:Object.keys(state.vocabSources||{}).length,
-   repeated:Object.entries(total).filter(([_,v])=>v.total>=2).sort((a,b)=>b[1].total-a[1].total).slice(0,12).map(([word,v])=>({word,count:v.total})),
-   goals:(state.vocabGoals||[]).slice(0,3)}
- };
-}
-function parentReportPanel(){
- return '<div class="parent-report"><div class="parent-report-top"><strong>Elternbericht senden</strong><span class="parent-report-tag">Erinnerung</span></div>'+
- '<p>Schicke deinen Lernstand an deine Mutter. Der Bericht enthält automatisch deine erledigten und offenen Wochenaufgaben, Grammatik-Stärken und Schwächen, Schreibversuche sowie Wortschatzziele. Du kannst die Inhalte nicht auswählen oder bearbeiten.</p>'+
- '<div class="actions"><button class="btn parent-report-button" data-cmd="sendParentReport">Fortschritt an Mama senden <span aria-hidden="true">✉</span></button></div>'+
- '<p class="small" id="parentReportStatus" role="status" aria-live="polite">'+(state.parentLastSent?'Letzter bestätigter Versand: '+esc(new Date(state.parentLastSent).toLocaleString('de-AT')):'Noch kein bestätigter Berichtversand auf diesem Gerät.')+'</p></div>';
-}
-async function sendParentReport(){
- const status=el('parentReportStatus');
- if(!status)return;
- if(!confirm('Dein vollständiger Lernfortschritt wird automatisch an deine Mutter per E-Mail gesendet. Die Inhalte können nicht bearbeitet werden. Jetzt senden?'))return;
- status.textContent='Bericht wird gesendet …';
- const payload=parentReportPayload();
- try{
-  // Optional parent-provisioned code protects the email endpoint from public misuse.
-  let code='';
-  try{code=window.sessionStorage.getItem('academy_parent_report_code')||''}catch{}
-  if(!code){code=prompt('Eltern-Freischaltcode für den Berichtversand (von Mama einmalig eingerichtet):')||'';if(!code.trim()){status.textContent='Nicht gesendet: Eltern-Freischaltcode fehlt.';return}}
-  const response=await fetch('/api/parent-report',{method:'POST',headers:{'Content-Type':'application/json','X-Parent-Report-Code':code},body:JSON.stringify({report:payload})});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok||!result.sent)throw Error(result.error||'Der Versand wurde nicht bestätigt.');
-  try{window.sessionStorage.setItem('academy_parent_report_code',code)}catch{}
-  state.parentLastSent=new Date().toISOString();save();
-  status.textContent='✓ Der vollständige Fortschrittsbericht wurde erfolgreich an Mama gesendet.';
- }catch(error){
-  try{window.sessionStorage.removeItem('academy_parent_report_code')}catch{}
-  status.textContent='Nicht gesendet: '+String(error.message||'Unbekannter Fehler')+'. Bitte später erneut versuchen.';
- }
-}
-
 function home(){
  const missing=overdue(),current=planFor(currentWeek),complete=current.filter(x=>done(currentWeek,x.id)).length;
  const old=missing.filter(x=>currentWeek-x.week>=2);
@@ -298,7 +240,7 @@ function home(){
  return hero('Deine Woche · ab '+monday(currentWeek),'Vier Übungen. Ein klares Ziel.','Drei Grammatikübungen für unterwegs und eine größere handschriftliche Schreibaufgabe. Die Themen wechseln jeden Montag.')+
  (old.length?'<div class="notice"><b>Wichtiger Rückstand:</b> '+old.reduce((n,x)=>n+x.missing.length,0)+' Aufgabe(n) sind seit mindestens zwei Wochen offen. Bitte zuerst bearbeiten. Keine automatische Elternbenachrichtigung.</div>':'')+
  (missing.length?'<div class="notice" style="margin-top:12px"><b>Offene Vorwochen:</b> '+missing.reduce((n,x)=>n+x.missing.length,0)+' Aufgabe(n). '+btn('Nachholen','backlog')+'</div>':'')+
- parentReportPanel()+window.AcademySync.panel()+
+ window.AcademySync.panel()+
  '<div class="compact-metrics">'+
  '<div class="metric-card metric-blue"><span>Diese Woche</span><strong>'+complete+' / 4</strong><small>Aufgaben erledigt</small><div class="progress"><i style="width:'+(complete/4*100)+'%"></i></div></div>'+
  '<div class="metric-card metric-teal"><span>Grammatik</span><strong>3</strong><small>Übungen für unterwegs</small></div>'+
@@ -465,7 +407,7 @@ function progress(){
  fold('Wiederholungsziele',''+(improve.length?improve.map(([i,v])=>'<div class="task">'+esc(grammarRules[+i][0])+' · '+v.missed+' × im späteren Schreiben unsicher</div>').join(''):'<p class="muted">Noch keine zuverlässig erkannten Schwächen aus späteren Texten.</p>'))+
  fold('Vergangene Abgaben & Entwürfe','<p class="muted">Gespeicherte Texte, frühere Wochen und dokumentierte Übungen.</p><div class="actions">'+btn('Übungsarchiv öffnen →','go:history',true)+'</div>','teal',false,'Archiv')+
  fold('Aufgaben aus Vorwochen',''+(missed.length?missed.map(v=>'<div class="task"><b>Woche '+(v.week+1)+' · ab '+monday(v.week)+'</b><p class="muted">'+v.missing.map(x=>esc(x.day+': '+x.title)).join(' · ')+'</p>'+btn('Nachholen','back:'+v.week)+'</div>').join(''):'<p class="muted">Keine offenen Aufgaben aus Vorwochen.</p>'))+
- parentReportPanel()+window.AcademySync.panel()+
+ window.AcademySync.panel()+
  fold('Datensicherung','<p class="muted">Fortschritte bleiben bei normalem Neuladen erhalten. Beim Gerätewechsel bitte ein Backup importieren.</p><div class="actions">'+btn('Fortschritt exportieren','export',true)+'<label class="btn">Backup importieren<input id="importProgress" type="file" accept="application/json,.json" style="display:none"></label>'+btn('Lokale Daten löschen','clear')+'</div>');
 }
 function goto(p){if(page==='oral'&&p!=='oral'&&voiceRecording)stopVoiceRecording(true);page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
@@ -694,7 +636,6 @@ function command(c){
  if(c.startsWith('vocabRemove:')){const word=decodeURIComponent(c.slice(12));state.vocabGoals=(state.vocabGoals||[]).filter(w=>w!==word);save();render();return}
  if(c==='vocabSampleAnalyze'){const sample=el('vocabSample').value.trim();if(sample.length<50){el('vocabMessage').textContent='Bitte mindestens 50 Zeichen eines eigenen Textes eingeben.';return;}recordVocabulary(sample,'sample:'+Date.now(),'Eigene Textprobe');render();return}
  if(c.startsWith('sync')||c.startsWith('parentRefresh')||c==='parentLogout')return window.AcademySync.command(c);
- if(c==='sendParentReport')return sendParentReport();
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),key:reviewKey(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
  if(c==='export'){const blob=new Blob([JSON.stringify({app:'DeutschSchreibakademie',version:2,state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='deutsch-akademie-fortschritt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
  if(c==='clear'){if(!confirm('ALLE lokalen Lernfortschritte löschen? Vorher exportieren!'))return;state=empty();save();return render()}
