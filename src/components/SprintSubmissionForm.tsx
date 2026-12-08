@@ -143,7 +143,7 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
           </div>)}
           <p className="text-xs text-amber-100">{criteria.safetyNote}</p>
         </div>
-      </details>
+      </details>}
       {/* 1. Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md shadow-lg">
         <div>
