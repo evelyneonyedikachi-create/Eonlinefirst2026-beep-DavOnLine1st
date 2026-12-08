@@ -134,6 +134,8 @@ export interface SprintSubmissionData {
   technologiesUsed?: string[];
   badgeEarned?: string;
   xpEarned?: number;
+  assessmentStatus?: 'self-reported' | 'educator-verified'; // absence in legacy records remains valid
+  educatorVerificationNote?: string;
   submittedAt: string;
 }
 
@@ -174,7 +176,8 @@ export interface MentorPersona {
 }
 
 export interface CodeReviewResult {
-  score: number;
+  score: number | null; // No numeric grade without validated executed test evidence
+  assessmentKind?: string;
   coolFactor: string;
   feedback: string;
   optimizations: string[];

@@ -24,19 +24,24 @@ export const LyricGenSandbox: React.FC = () => {
     setIsLoading(true);
 
     try {
+      const sessionReply = await fetch("/api/academy/session",{credentials:"same-origin",cache:"no-store"});
+      const session = await sessionReply.json().catch(()=>({}));
+      if(!sessionReply.ok || !session.authenticated || !session.user?.csrf)throw Error("Sign in under Mission Control to use live AI. Offline example available below.");
       const response = await fetch("/api/sandbox/generate-nlp", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-AI001-CSRF": session.user.csrf },
         body: JSON.stringify({ style, topic, temperature }),
       });
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "AI generation unavailable.");
       if (data.output) {
         setOutput(data.output);
         sound.playXpGain();
       }
     } catch {
-      // Local preset fallback
-      setOutput(`[Neural Verse Sync]\nLines of Python blazing on the OLED screen,\n15 years old running algorithms unseen.\nFirewalls shatter when the prompt takes flight,\nTurning code into gold in the middle of the night!`);
+      // Clearly labelled offline teaching preset; never pass off as a successful AI response.
+      setOutput(`[Offline demonstration preset — no Gemini response]\n[Neural Verse Sync]\nLines of Python blazing on the OLED screen,\n15 years old running algorithms unseen.\nFirewalls shatter when the prompt takes flight,\nTurning code into gold in the middle of the night!`);
     } finally {
       setIsLoading(false);
     }
@@ -66,7 +71,7 @@ export const LyricGenSandbox: React.FC = () => {
         </div>
 
         <div className="text-base font-mono text-cyan-400 bg-purple-500/10 px-3.5 py-1.5 rounded-xl border border-purple-500/30">
-          Powered by Gemini 3.7 Flash API
+          Gemini AI when enabled · Offline preset otherwise
         </div>
       </div>
 

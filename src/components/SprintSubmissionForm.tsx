@@ -17,6 +17,7 @@ import {
   Info
 } from "lucide-react";
 import { SprintSubmissionData } from "../types";
+import { SPRINT_ASSESSMENT } from "../data/sprintAssessment";
 import { sound } from "../utils/soundEffects";
 
 interface SprintSubmissionFormProps {
@@ -97,6 +98,17 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
       return;
     }
 
+    try {
+      const url = new URL(liveUrl.trim());
+      if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password || url.hostname==="localhost" || ["127.","10.","192.168."].some(p=>url.hostname.startsWith(p)) || [...url.searchParams.keys()].some(k=>/^(token|access_token|api_key|password|secret)$/i.test(k))) {
+        throw new Error("Provide a safe public HTTPS project link without passwords, access tokens or private addresses.");
+      }
+    } catch (error) {
+      setErrorMsg(error instanceof Error && error.message.startsWith("Provide") ? error.message : "Enter a valid HTTPS code or project link."); return;
+    }
+    if (description.trim().length < 25 || customizationNote.trim().length < 12) {
+      setErrorMsg("Explain what you built (25+ characters) and one real customization (12+ characters). No invented completion descriptions."); return;
+    }
     setErrorMsg("");
     sound.playXpGain();
 
@@ -107,20 +119,31 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
       liveUrl: liveUrl.trim(),
       screenshotName: screenshotName || undefined,
       screenshotPreviewUrl: screenshotPreviewUrl || undefined,
-      description: description.trim() || `Completed Sprint ${sprintNumber} project.`,
-      customizationNote: customizationNote.trim() || "Customized parameters, models, and UI layout.",
-      skillsDemonstrated: skillsList.length > 0 ? skillsList : ["Python", "Machine Learning", "Problem Solving"],
-      technologiesUsed: ["Python", "Git", "AI API"],
+      description: description.trim(),
+      customizationNote: customizationNote.trim(),
+      skillsDemonstrated: [], // Curriculum topics are not independently verified competencies.
+      technologiesUsed: [], // Do not infer implemented technologies from the assignment.
       badgeEarned: `Sprint 0${sprintNumber} Architect`,
       xpEarned: 300,
+      assessmentStatus: "self-reported",
       submittedAt: new Date().toISOString(),
     };
 
     onSubmitSprint(submissionData);
   };
 
+  const criteria=SPRINT_ASSESSMENT.find(x=>x.sprintId===sprintId);
   return (
     <div className="space-y-6">
+      {criteria && <details className="rounded-2xl border border-cyan-500/25 bg-cyan-950/10 p-4 text-slate-200">
+        <summary className="cursor-pointer font-semibold text-cyan-100">How your project will be reviewed (not an automatic grade)</summary>
+        <div className="mt-4 space-y-3">
+          {criteria.criteria.map(item=><div key={item.id} className="rounded-lg border border-white/10 p-3 text-sm">
+            <strong>{item.label}</strong><p>{item.evidence}</p><p className="text-xs text-slate-400 mt-1">Requires {item.verifier}</p>
+          </div>)}
+          <p className="text-xs text-amber-100">{criteria.safetyNote}</p>
+        </div>
+      </details>}
       {/* 1. Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-white/[0.03] border border-white/10 backdrop-blur-md shadow-lg">
         <div>
@@ -129,7 +152,7 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
             <span>RECORD SPRINT COMPLETION // SPRINT 0{sprintNumber}</span>
           </div>
           <p className="text-base text-slate-200 font-medium mt-1">
-            This records your project in your local OnlineFirst progress and unlocks your Sprint achievement.
+            This saves your own project record and awards the original practice XP. It is self-reported, not an educator-verified grade or professional certificate.
           </p>
         </div>
 

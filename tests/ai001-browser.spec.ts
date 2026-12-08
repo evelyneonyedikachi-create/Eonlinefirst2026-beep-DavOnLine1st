@@ -1,0 +1,54 @@
+import { test, expect } from "@playwright/test";
+const sprints=[
+  "Build Your First Stock & Market Predictor",
+  "Build Your Interactive AI Web App",
+  "Build Your Real-Time Computer Vision Sentry",
+  "Build Your Autonomous AI Deal Hunter Bot",
+  "Deploy Your Master AI Portfolio & Compete on Kaggle",
+];
+test("intro, all five sprints, and backward-compatible local persistence",async({page})=>{
+  await page.goto("/");
+  await expect(page.getByRole("button",{name:"Skip Intro"})).toBeVisible();
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.locator("nav").getByRole("button",{name:"Sprints"}).click();
+  for(let i=1;i<=5;i++){
+    await page.getByText("S"+i,{exact:true}).click();
+    await expect(page.getByText(sprints[i-1],{exact:true}).last()).toBeVisible();
+  }
+  await page.evaluate(()=>{
+    const key="nexus_ai_user_progress_v1";
+    const original=JSON.parse(localStorage.getItem(key)||"{}");
+    localStorage.setItem(key,JSON.stringify({...original,xp:112,level:1,streakDays:1,lastCheckInDate:"2026-12-08",completedMilestones:["s1-m1"],completedTimelineSteps:{"sprint-1":[1]},completedSprints:[],submissions:{},notes:{},unlockedBadges:[]}));
+  });
+  await page.reload();
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.getByRole("button",{name:/MY MISSION/i}).first().click();
+  await expect(page.getByText("112",{exact:true}).first()).toBeVisible();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("nexus_ai_user_progress_v1")||"{}"));
+  expect(saved.xp).toBe(112);
+  expect(saved.completedMilestones).toContain("s1-m1");
+});
+test("mobile navigation works without horizontal page overflow",async({page})=>{
+  test.setTimeout(22000);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/");
+  console.log("mobile:start",await page.evaluate(()=>({width:window.innerWidth,doc:document.documentElement.scrollWidth})));
+  await page.getByRole("button",{name:"Skip Intro"}).click({timeout:4000});
+  console.log("mobile:entered");
+  await page.getByRole("button",{name:"Toggle navigation menu"}).click({timeout:4000});
+  console.log("mobile:drawer-open");
+  await expect(page.locator("header").getByRole("button",{name:"Sprints",exact:true})).toBeVisible();
+  await page.locator("header").getByRole("button",{name:"Sprints",exact:true}).click({timeout:4000});
+  console.log("mobile:navigated");
+  await expect(page.getByText("S1",{exact:true})).toBeVisible({timeout:5000});
+  const widths=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:window.innerWidth}));
+  expect(widths.document).toBeLessThanOrEqual(widths.viewport+4);
+});
+test("uninvited users cannot see fictitious synced progress",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.getByRole("button",{name:/MY MISSION/i}).first().click();
+  await page.getByText("Private learner access & device backup").click();
+  await expect(page.getByText("Invitation only")).toBeVisible();
+  await expect(page.getByText("Existing users: enter your private handle and password.",{exact:false})).toBeVisible();
+});

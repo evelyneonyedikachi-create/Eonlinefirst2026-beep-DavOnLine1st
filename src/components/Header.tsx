@@ -53,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div 
           id="nav-logo-btn"
           onClick={() => handleNavClick("home")}
-          className="flex items-center gap-3 cursor-pointer group select-none"
+          className="flex min-w-0 items-center gap-2 sm:gap-3 cursor-pointer group select-none"
         >
           <div className="relative w-9 h-9 rounded-2xl bg-white/[0.04] border border-[#00f2ff]/40 p-[1.5px] shadow-[0_0_15px_rgba(0,242,255,0.25)] group-hover:shadow-[0_0_25px_rgba(0,242,255,0.5)] transition-all">
             <div className="w-full h-full bg-[#05070a] rounded-[13px] flex items-center justify-center">
@@ -64,7 +64,7 @@ export const Header: React.FC<HeaderProps> = ({
             <h1 className="font-extrabold tracking-tight text-white text-lg sm:text-xl leading-tight group-hover:text-[#00f2ff] transition-colors">
               ONLINEFIRST
             </h1>
-            <span className="text-xs px-2 py-0.5 rounded-md bg-[#00f2ff]/15 text-[#00f2ff] font-mono font-bold uppercase border border-[#00f2ff]/30">
+            <span className="hidden sm:inline-flex text-xs px-2 py-0.5 rounded-md bg-[#00f2ff]/15 text-[#00f2ff] font-mono font-bold uppercase border border-[#00f2ff]/30">
               AI STUDIO
             </span>
           </div>
@@ -92,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Right: Intro Video Link + One Primary CTA: MY MISSION */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Subtle Watch Intro Video button */}
           {onWatchIntro && (
             <button
@@ -128,7 +128,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             id="nav-my-mission-btn"
             onClick={() => handleNavClick("dashboard")}
-            className={`py-2 px-5 rounded-xl font-bold text-base font-mono tracking-wide shadow-[0_0_15px_rgba(0,242,255,0.3)] hover:shadow-[0_0_25px_rgba(0,242,255,0.5)] transition-all flex items-center gap-2 cursor-pointer ${
+            className={`py-2 px-5 rounded-xl font-bold text-base font-mono tracking-wide shadow-[0_0_15px_rgba(0,242,255,0.3)] hover:shadow-[0_0_25px_rgba(0,242,255,0.5)] transition-all hidden sm:flex items-center gap-2 cursor-pointer ${
               activeTab === "dashboard"
                 ? "bg-[#00f2ff] text-[#05070a]"
                 : "bg-[#00f2ff] hover:bg-[#38f6ff] text-[#05070a]"

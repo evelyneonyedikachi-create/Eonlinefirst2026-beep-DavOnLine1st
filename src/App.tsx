@@ -80,10 +80,12 @@ export default function App() {
     const newStreak = isConsecutive ? progress.streakDays + 1 : 1;
 
     sound.playLevelUp();
-    handleAwardXp(50);
+    const newXp = progress.xp + 50;
     handleUpdateProgress({
       lastCheckInDate: today,
       streakDays: newStreak,
+      xp: newXp,
+      level: calculateLevel(newXp).level,
     });
   };
 
@@ -168,13 +170,14 @@ export default function App() {
 
   // Submit completed sprint
   const handleSubmitSprint = (submission: SprintSubmissionData) => {
-    sound.playLevelUp();
-    const newXp = progress.xp + 300;
+    const isFirstSubmission = !progress.completedSprints.includes(submission.sprintId);
+    if (isFirstSubmission) sound.playLevelUp();
+    const newXp = progress.xp + (isFirstSubmission ? 300 : 0);
     const newLevel = calculateLevel(newXp).level;
 
-    const completedSprints = progress.completedSprints.includes(submission.sprintId)
-      ? progress.completedSprints
-      : [...progress.completedSprints, submission.sprintId];
+    const completedSprints = isFirstSubmission
+      ? [...progress.completedSprints, submission.sprintId]
+      : progress.completedSprints;
 
     const submissions = {
       ...(progress.submissions || {}),

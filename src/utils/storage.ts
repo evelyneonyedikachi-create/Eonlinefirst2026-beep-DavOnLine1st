@@ -3,20 +3,18 @@ import { UserProgressState } from "../types";
 const STORAGE_KEY = "nexus_ai_user_progress_v1";
 
 export const INITIAL_PROGRESS: UserProgressState = {
-  xp: 450,
-  level: 2,
-  streakDays: 4,
-  lastCheckInDate: new Date().toISOString().split("T")[0],
+  xp: 0,
+  level: 1,
+  streakDays: 0,
+  lastCheckInDate: "",
   committedCareerId: null,
   commitmentDate: null,
   targetAge: 19,
-  completedMilestones: ["s1-m1", "s1-m2"],
-  completedTimelineSteps: {
-    "sprint-1": [1, 2],
-  },
+  completedMilestones: [],
+  completedTimelineSteps: {},
   completedSprints: [],
   submissions: {},
-  unlockedBadges: ["initiate", "terminal_scout"],
+  unlockedBadges: [],
   notes: {},
   soundEnabled: true,
 };
@@ -80,21 +78,10 @@ export function exportProgressJson(progress: UserProgressState): void {
   try {
     const exportData = {
       app: "OnlineFirst AI Studio",
-      version: "1.0",
+      version: "1.1",
       exportDate: new Date().toISOString(),
-      progressData: {
-        xp: progress.xp,
-        level: progress.level,
-        streakDays: progress.streakDays,
-        committedCareerId: progress.committedCareerId,
-        targetAge: progress.targetAge,
-        completedMilestones: progress.completedMilestones,
-        completedTimelineSteps: progress.completedTimelineSteps,
-        completedSprints: progress.completedSprints,
-        submissions: progress.submissions,
-        unlockedBadges: progress.unlockedBadges,
-        notes: progress.notes,
-      },
+      progressData: { ...progress },
+    
     };
 
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
@@ -117,15 +104,15 @@ export function importProgressFromJson(jsonString: string): UserProgressState | 
     const parsed = JSON.parse(jsonString);
     const data = parsed.progressData || parsed;
 
-    if (typeof data.xp !== "number") {
+    if (!data || typeof data.xp !== "number" || !Number.isFinite(data.xp) || data.xp < 0) {
       throw new Error("Invalid progress format: missing numeric XP");
     }
 
     const importedState: UserProgressState = {
       xp: Number(data.xp) || 0,
       level: Number(data.level) || calculateLevel(Number(data.xp) || 0).level,
-      streakDays: Number(data.streakDays) || 1,
-      lastCheckInDate: new Date().toISOString().split("T")[0],
+      streakDays: Math.max(0, Number(data.streakDays) || 0),
+      lastCheckInDate: typeof data.lastCheckInDate === "string" ? data.lastCheckInDate : "",
       committedCareerId: data.committedCareerId || null,
       commitmentDate: data.commitmentDate || null,
       targetAge: Number(data.targetAge) || 19,
@@ -133,9 +120,10 @@ export function importProgressFromJson(jsonString: string): UserProgressState | 
       completedTimelineSteps: typeof data.completedTimelineSteps === "object" && data.completedTimelineSteps !== null ? data.completedTimelineSteps : {},
       completedSprints: Array.isArray(data.completedSprints) ? data.completedSprints : [],
       submissions: typeof data.submissions === "object" && data.submissions !== null ? data.submissions : {},
-      unlockedBadges: Array.isArray(data.unlockedBadges) ? data.unlockedBadges : ["initiate"],
+      unlockedBadges: Array.isArray(data.unlockedBadges) ? data.unlockedBadges : [],
       notes: typeof data.notes === "object" && data.notes !== null ? data.notes : {},
-      soundEnabled: true,
+      soundEnabled: typeof data.soundEnabled === "boolean" ? data.soundEnabled : true,
+      ...Object.fromEntries(Object.entries(data).filter(([key]) => !(key in INITIAL_PROGRESS))),
     };
 
     saveStoredProgress(importedState);

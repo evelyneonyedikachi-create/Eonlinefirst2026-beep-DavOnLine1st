@@ -162,7 +162,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({
             <div className="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-2">
               <h3 className="font-bold text-white text-base">A. Learning & Sprint Progress (Saved on Your Device)</h3>
               <p className="text-sm text-slate-300 leading-relaxed">
-                When you check off milestones, earn XP, or write practice scripts, this information is stored locally in your web browser (via HTML5 LocalStorage). <strong>OnlineFirst does not operate a central user profile database</strong>. You can export a JSON backup or a printable progress report at any time, or click "Delete My Local Data" to erase all records.
+                Your original five-sprint learning progress remains in this browser (HTML5 LocalStorage), with JSON export and import for recovery. <strong>Private accounts are not activated in the current public preview.</strong> If an invited learner and guardian choose to enable private synchronization once available, a dedicated EU-hosted learning database will hold a pseudonymous handle, salted password hash, session metadata, milestone records, submission metadata, and the learner's explicitly uploaded progress. Uploaded screenshot image data is not synchronized. Educators may see only assigned learners within their organisation; administrators may see their own organisation only. Local records are never automatically deleted or migrated. The private service will remain disabled until retention rules, guardian consent and deployment have been validated.
               </p>
             </div>
 
