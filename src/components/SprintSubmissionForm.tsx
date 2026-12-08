@@ -97,6 +97,17 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
       return;
     }
 
+    try {
+      const url = new URL(liveUrl.trim());
+      if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password || /^(localhost|127\\.|10\\.|192\\.168\\.)/.test(url.hostname) || [...url.searchParams.keys()].some(k=>/^(token|access_token|api_key|password|secret)$/i.test(k))) {
+        throw new Error("Provide a safe public HTTPS project link without passwords, access tokens or private addresses.");
+      }
+    } catch (error) {
+      setErrorMsg(error instanceof Error && error.message.startsWith("Provide") ? error.message : "Enter a valid HTTPS code or project link."); return;
+    }
+    if (description.trim().length < 25 || customizationNote.trim().length < 12) {
+      setErrorMsg("Explain what you built (25+ characters) and one real customization (12+ characters). No invented completion descriptions."); return;
+    }
     setErrorMsg("");
     sound.playXpGain();
 
@@ -107,12 +118,13 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
       liveUrl: liveUrl.trim(),
       screenshotName: screenshotName || undefined,
       screenshotPreviewUrl: screenshotPreviewUrl || undefined,
-      description: description.trim() || `Completed Sprint ${sprintNumber} project.`,
-      customizationNote: customizationNote.trim() || "Customized parameters, models, and UI layout.",
-      skillsDemonstrated: skillsList.length > 0 ? skillsList : ["Python", "Machine Learning", "Problem Solving"],
-      technologiesUsed: ["Python", "Git", "AI API"],
+      description: description.trim(),
+      customizationNote: customizationNote.trim(),
+      skillsDemonstrated: [], // Curriculum topics are not independently verified competencies.
+      technologiesUsed: [], // Do not infer implemented technologies from the assignment.
       badgeEarned: `Sprint 0${sprintNumber} Architect`,
       xpEarned: 300,
+      assessmentStatus: "self-reported",
       submittedAt: new Date().toISOString(),
     };
 
@@ -129,7 +141,7 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
             <span>RECORD SPRINT COMPLETION // SPRINT 0{sprintNumber}</span>
           </div>
           <p className="text-base text-slate-200 font-medium mt-1">
-            This records your project in your local OnlineFirst progress and unlocks your Sprint achievement.
+            This saves your own project record and awards the original practice XP. It is self-reported, not an educator-verified grade or professional certificate.
           </p>
         </div>
 
