@@ -31,13 +31,29 @@ export const SafeguardingModal: React.FC<SafeguardingModalProps> = ({
   const [description, setDescription] = useState(aiContextSnippet ? `Context snippet: "${aiContextSnippet}"\n\nIssue: ` : "");
   const [studentOrParentEmail, setStudentOrParentEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    sound.playSuccess();
-    setSubmitted(true);
+    setErrorMessage("");
+    setIsSending(true);
+    try {
+      const response = await fetch("/api/safeguard/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category, description, email: studentOrParentEmail, contextSnippet: aiContextSnippet }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.delivered) throw new Error(result.error || "Your concern was not delivered.");
+      sound.playSuccess();
+      setSubmitted(true);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "The report could not be sent.");
+      setSubmitted(false);
+    } finally { setIsSending(false); }
   };
 
   return (
@@ -110,6 +126,7 @@ export const SafeguardingModal: React.FC<SafeguardingModalProps> = ({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
+            {errorMessage && <p role="alert" className="rounded-lg border border-amber-400/40 p-3 text-amber-200 text-sm">Not sent: {errorMessage}. For urgent concerns, contact a trusted adult or local support service directly.</p>}
             <div className="space-y-1.5">
               <label htmlFor="concern-category" className="text-xs font-mono uppercase text-slate-400 block font-bold">
                 What is this regarding?
@@ -171,10 +188,11 @@ export const SafeguardingModal: React.FC<SafeguardingModalProps> = ({
 
               <button
                 type="submit"
+                disabled={isSending}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-mono text-xs font-bold transition-all shadow-lg cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Submit Concern</span>
+                <span>{isSending ? "Sending…" : "Submit Concern"}</span>
               </button>
             </div>
           </form>
