@@ -13,7 +13,7 @@ function runRegression(source){
   const pre=source.slice(0,source.indexOf(marker));
   const env={AcademySync:{panel:()=>'',parentPage:()=>'',queue(){}}};
   const get= new Function('window','location','localStorage','URLSearchParams',pre+
-   '\nreturn {planFor,errorData,grammarRules,writingTopics,themes,mistakeSets,home,grammar,writing,oral,review,progress,vocabulary,historyPage};');
+   '\nreturn {planFor,errorData,grammarRules,writingTopics,themes,mistakeSets,home,grammar,writing,oral,review,progress,vocabulary,historyPage,examPractice,examTasks,examLevels};');
   const app=get(env,{search:''},{getItem(){return null},setItem(){}},class{has(){return false}});
   check('13 original grammar rules retained',app.grammarRules.length===13);
   check('8 original reading themes retained',app.themes.length===8);
@@ -30,6 +30,9 @@ function runRegression(source){
    const html=app[name]();
    check(name+' page renders',typeof html==='string'&&html.length>200);
   }
+  check('Original weekly tasks remain separate from optional exam practice',source.includes("['exam','◉','Prüfungstraining']")&&app.examTasks.length===8&&app.examLevels.length===3&&app.examPractice().includes('keine offiziellen Matura-Aufgaben'));
+  check('Exam draft state is additive, retains legacy local storage',source.includes('examPractice:{sessions:[]')&&source.includes('david_deutsch_academy_v2'));
+  check('Timer timeout does not fabricate a completed writing submission',source.includes("Einreichung noch offen")&&!source.includes("status:'Schreibzeit beendet; Bewertung offen'"));
   check('Grammar writing target remains 120–200 words',source.includes('120–200'));
   check('Oral practice remains optional',source.includes('freiwillig'));
   check('Student progress storage key preserved',source.includes("david_deutsch_academy_v2"));
