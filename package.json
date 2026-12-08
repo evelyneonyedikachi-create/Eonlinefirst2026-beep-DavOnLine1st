@@ -5,14 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "npm run test:regression && npm run test:security && npm run lint && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "build": "npm run test:regression && npm run test:security && npm run test:api && npm run lint && vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test:regression": "node scripts/ai001-regression.mjs",
     "test:security": "node --test scripts/ai001-security.test.mjs",
-    "test:browser": "playwright test tests/ai001-browser.spec.ts"
+    "test:browser": "playwright test tests/ai001-browser.spec.ts",
+    "test:api": "node --import tsx --test scripts/ai001-api.test.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
