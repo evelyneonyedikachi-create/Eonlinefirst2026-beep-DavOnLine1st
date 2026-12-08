@@ -185,3 +185,9 @@ body.mobile-preview .vocab-grid{grid-template-columns:1fr}
 .archive-entry-body details{margin:12px 0}
 .archive-text{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fd;border-left:3px solid #6492d0;border-radius:7px;padding:13px 15px;line-height:1.7;color:#233148}
 @media(max-width:700px){.archive-entry>summary{padding:11px 10px;flex-wrap:wrap;font-size:13px}.archive-entry-body{padding:12px 10px}.archive-text{padding:10px;font-size:13px}}
+
+/* DS-001 optional examination practice; original Academy theme retained */
+.exam-clock{font-size:30px;font-weight:850;font-variant-numeric:tabular-nums;color:#2459a3;margin:10px 0}
+.exam-check{display:flex;align-items:flex-start;gap:12px;padding:13px;border-bottom:1px solid #e8edf5;line-height:1.55}
+.exam-check input{width:18px;height:18px;margin-top:3px;flex-shrink:0}
+@media(max-width:700px){.exam-clock{font-size:27px}.exam-check{padding:10px 3px}}
