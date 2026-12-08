@@ -24,6 +24,8 @@ export const SecureLearningPanel: React.FC<{
   const [server,setServer]=useState<ServerState|null>(null);
   const [backupExported,setBackupExported]=useState(false);
   const [learners,setLearners]=useState<Learner[]>([]);
+  const [inviteDraft,setInviteDraft]=useState("");
+  const [guardianVerified,setGuardianVerified]=useState(false);
 
   const request = async (path:string,method="GET",body?:unknown,csrf?:string) => {
     const response=await fetch(path,{method,credentials:"same-origin",
@@ -83,11 +85,22 @@ export const SecureLearningPanel: React.FC<{
     onRestoreProgress(server.progress);
     setMessage("Server copy restored on this device. Existing backup was not deleted.");
   };
+  const createInvite=async ()=>{
+    if(!session||!guardianVerified)return;
+    setLoading(true);setError("");setInviteDraft("");
+    try{
+      const data=await request("/api/academy/invites","POST",{role:"learner",guardianApprovalRecorded:true},session.csrf);
+      setInviteDraft(data.invite||"");
+      setGuardianVerified(false);
+      setMessage("Invitation created. Share privately through an approved guardian/educator channel.");
+    }catch(e){setError(e instanceof Error?e.message:"Private invitation could not be issued.");}
+    finally{setLoading(false);}
+  };
   const signOut=async ()=>{
     if(!session)return;
     setLoading(true);
     try {await request("/api/academy/logout","POST",{},session.csrf);
-       setSession(null);setServer(null);setLearners([]);setBackupExported(false);setMessage("Signed out. Local device work remains saved.");
+       setSession(null);setServer(null);setLearners([]);setInviteDraft("");setBackupExported(false);setMessage("Signed out. Local device work remains saved.");
     }catch(e){setError(e instanceof Error?e.message:"Sign-out failed");}
     finally{setLoading(false);}
   };
@@ -128,6 +141,13 @@ export const SecureLearningPanel: React.FC<{
         <p className="font-semibold text-sm text-cyan-200">Learner overview — your organisation only</p>
         <div className="grid gap-2 sm:grid-cols-2">{learners.map(x=><div key={x.id} className="rounded-xl border border-white/10 p-3 text-sm text-slate-200"><strong>{x.alias}</strong><p className="text-slate-400">{x.summary.completedSprints}/5 sprints · {x.summary.milestones} milestones · {x.summary.xp} XP</p></div>)}</div>
         {!learners.length && <p className="text-sm text-slate-400">No authorised learner summaries available.</p>}
+        <div className="rounded-xl border border-cyan-500/30 p-4 space-y-3">
+          <h4 className="font-semibold text-sm text-cyan-200">Invite a learner privately</h4>
+          <p className="text-xs text-slate-300">Issue a single-use learner invitation valid for 48 hours. Do not send it to a minor before obtaining and recording appropriate guardian/institutional approval.</p>
+          <label className="flex items-start gap-2 text-sm text-slate-300"><input type="checkbox" checked={guardianVerified} onChange={e=>setGuardianVerified(e.target.checked)} /> I confirm guardian/institutional approval has been checked and documented outside this prototype.</label>
+          <button type="button" disabled={!guardianVerified||loading} onClick={createInvite} className="rounded-lg border border-cyan-500/50 px-3 py-2 text-sm disabled:opacity-40">Create one-time invitation</button>
+          {inviteDraft&&<div className="rounded-lg bg-slate-950 p-3 text-xs"><p className="mb-2">Share this code securely; it will not be displayed again.</p><code className="break-all text-cyan-200">{inviteDraft}</code><button type="button" onClick={()=>navigator.clipboard.writeText(inviteDraft)} className="ml-3 text-cyan-300 underline">Copy</button></div>}
+        </div>
       </div>}
     </>}
     {error && <p role="alert" className="flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-950/20 p-3 text-sm text-red-200"><AlertTriangle size={17}/>{error}</p>}
