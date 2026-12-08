@@ -51,7 +51,7 @@ export const AiMentorChat: React.FC<AiMentorChatProps> = ({
       id: "msg-0",
       sender: "mentor",
       personaId: "alex",
-      text: `Yo! Alex here. Welcome to the ONLINEFIRST AI Studio. At 15, you have a massive advantage over everyone else—while they're memorizing dry theory, we're going to build real bots and algorithms. Ask me anything about Python, building your first trading bot, or breaking into high-income AI engineering!`,
+      text: `Yo! Alex here. Welcome to the ONLINEFIRST AI Studio. If you're starting at 13, 15, 17 or later, we'll build useful coding and AI skills alongside your schoolwork, one real project at a time. Ask me anything about Python, building your first trading bot, or breaking into high-income AI engineering!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
