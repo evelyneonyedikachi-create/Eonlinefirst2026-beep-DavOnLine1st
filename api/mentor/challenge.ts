@@ -1,4 +1,4 @@
-import { prepare, text, generate, failure } from "../_shared";
+import { prepare, text, generate, failure } from "../_shared.ts";
 export default async function handler(req:any,res:any) {
  if(!prepare(req,res))return;
  try {
