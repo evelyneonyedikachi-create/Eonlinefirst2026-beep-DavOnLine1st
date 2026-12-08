@@ -1,4 +1,4 @@
-import { prepare, text, generate, failure } from "../_shared.ts";
+import { prepare, text, generate, failure } from "../_shared.js";
 export default async function handler(req:any,res:any) {
  if(!prepare(req,res))return;
  const code=text(req.body?.codeOrProject,8000), title=text(req.body?.sprintTitle,140), lang=text(req.body?.language,32);
