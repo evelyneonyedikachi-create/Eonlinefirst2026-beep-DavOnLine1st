@@ -504,10 +504,36 @@ function hasExistingProgress(){
  Object.keys(state.reviewDrafts||{}).length||Object.keys(state.examPractice?.drafts||{}).length||
  (state.examPractice?.sessions||[]).length||Object.keys(state.vocabSources||{}).length);
 }
+
+function downloadCsvReport(){
+ persistVisibleDraft();
+ const protect=s=>{let v=String(s??'');if(/^[\s]*[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};
+ const rows=[['Woche','Beginn','Wochentag','Aufgabe','Art','Status','Einreichungsdatum']];
+ for(let w=0;w<=currentWeek;w++){
+  for(const t of planFor(w)){
+   const key=w+':'+t.id,entry=state.completed?.[key],snap=state.submissions?.[key],draft=state.grammarWork?.[key];
+   rows.push([w+1,monday(w),t.day,t.title,t.kind,
+    entry?'Dokumentiert':draft?'Entwurf vorhanden':'Offen',
+    snap?.date||entry?.date||'']);
+  }
+ }
+ rows.push([]);
+ rows.push(['Kennzahl','Wert']);
+ rows.push(['Schreibversuche',(state.attempts||[]).length]);
+ rows.push(['Textberichte',(state.reports||[]).length]);
+ rows.push(['Mündliche Trainingsthemen',Object.keys(state.oralDone||{}).length]);
+ rows.push(['Wortschatzquellen',Object.keys(state.vocabSources||{}).length]);
+ rows.push(['Wortschatzziele',(state.vocabGoals||[]).join(', ')]);
+ const csv='\uFEFF'+rows.map(row=>row.map(protect).join(';')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='deutsch-schreibakademie-lernbericht-'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
 function progress(){
  const missed=overdue(),master=Object.entries(state.mastery).filter(([k,v])=>v.passes>=2&&v.missed===0);
  const improve=Object.entries(state.mastery).filter(([k,v])=>v.passes>0&&v.missed>0);
  return hero('Mein Lernstand','Was du bereits kannst.','Deine Stärken werden nur aus tatsächlicher überprüfter Textarbeit abgeleitet. Ein abgeschlossenes Arbeitsblatt allein bedeutet noch keine Grammatikbeherrschung.')+
+ '<div class="actions">'+btn('Lernbericht als CSV herunterladen','exportCsv',true)+'</div>'+ 
  '<div class="three">'+box('<div class="muted small">Dokumentierte Aufgaben</div><div class="big-number">'+Object.keys(state.completed).length+'</div>')+box('<div class="muted small">Schreibversuche</div><div class="big-number">'+state.attempts.length+'</div>')+box('<div class="muted small">Offene Aufgaben</div><div class="big-number">'+missed.reduce((s,v)=>s+v.missing.length,0)+'</div>')+'</div>'+
  fold('Wortschatzentwicklung','<p class="muted">Analysierte Textquellen: '+Object.keys(state.vocabSources||{}).length+'. Aktuelle Wortschatz-Ziele: '+(state.vocabGoals||[]).length+'.</p><div class="actions">'+btn('Zum Wortschatz →','go:vocabulary')+'</div>','green',false,'Ausdruck')+
  fold('Verlässlich angewendete Regeln',''+(master.length?master.map(([i,v])=>'<span class="tag" style="margin:5px">'+esc(grammarRules[+i][0])+'</span>').join(''):'<p class="muted">Noch keine wiederholt überprüften Regeln. Dieses Feld wird mit tatsächlichem Feedback gefüllt.</p>'))+
@@ -745,6 +771,7 @@ function command(c){
  if(c==='vocabSampleAnalyze'){const sample=el('vocabSample').value.trim();if(sample.length<50){el('vocabMessage').textContent='Bitte mindestens 50 Zeichen eines eigenen Textes eingeben.';return;}recordVocabulary(sample,'sample:'+Date.now(),'Eigene Textprobe');render();return}
  if(c.startsWith('sync')||c.startsWith('parentRefresh')||c==='parentLogout')return window.AcademySync.command(c);
  if(c==='saveReport'){if(!aiReport)return;state.reports.push({date:new Date().toISOString(),key:reviewKey(),report:aiReport});save();return alert('Bericht lokal gespeichert.')}
+ if(c==='exportCsv')return downloadCsvReport();
  if(c==='export')return exportProgressBackup();
  if(c==='clear'){alert('Aus Datenschutz- und Sicherungsgründen ist das vollständige Löschen während der Datenmigration gesperrt. Es wurden keine Lernfortschritte verändert.');return}
 }
