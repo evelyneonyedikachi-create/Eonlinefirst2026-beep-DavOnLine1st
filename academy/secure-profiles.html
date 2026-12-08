@@ -14,7 +14,7 @@
 <h2>Ausgewähltes Lernprofil</h2><p id="selectedLabel"></p><p id="selectedRevision" class="muted"></p>
 <div class="portal-grid">
 <div><h3>Sicherung lesen</h3><button type="button" id="downloadCloud" class="secondary">Gespeicherten Cloudstand exportieren</button><p class="muted">Vollständiger Export nur mit Berechtigung für dieses Profil.</p></div>
-<div id="learnerImport"><h3>Erstes lokales Backup importieren</h3><p class="muted">Vor dem Hochladen auf jedem Gerät das JSON-Backup aus Fortschritte herunterladen und geschützt aufbewahren. Niemals eine andere Person als Lernprofil auswählen.</p><input id="backupFile" type="file" accept=".json,application/json"><button type="button" id="startImport">Vollständiges Backup sicher übernehmen</button><p id="importStatus" class="muted"></p></div>
+<div id="learnerImport"><h3>Erstes lokales Backup importieren</h3><p class="muted">Vor dem Hochladen auf jedem Gerät das JSON-Backup aus Fortschritte herunterladen und geschützt aufbewahren. Niemals eine andere Person als Lernprofil auswählen. Bei abweichenden Einträgen werden beide Originalfassungen als Konfliktbelege erhalten; die Zusammenführung wird erst nach Bestätigung geschrieben.</p><input id="backupFile" type="file" accept=".json,application/json"><button type="button" id="startImport">Vollständiges Backup sicher übernehmen</button><p id="importStatus" class="muted"></p></div>
 </div></section>
 <footer class="muted" style="padding:12px 0;font-size:12px">OnlineFirst · vertrauliche Bildungsdaten · kein öffentlicher Registrierungszugang · keine offizielle Schulnote</footer></main>
-<script type="module" src="/secure-profiles.js"></script></body></html>
+<script src="/reconcile.js"></script><script type="module" src="/secure-profiles.js"></script></body></html>
