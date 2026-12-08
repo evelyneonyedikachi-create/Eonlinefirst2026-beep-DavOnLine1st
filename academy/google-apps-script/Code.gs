@@ -8,7 +8,7 @@
  * DO NOT share the sheet publicly. Requests must carry the secret,
  * which is sent only by the Vercel server, never by the browser.
  */
-const SPREADSHEET_ID='1oOARXoceijxKmEOQsDz-V8RbPv4jg_hqob-jXKvsuk8';
+const SPREADSHEET_ID=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');
 const CHUNK_SIZE=28000;
 const MAX_JSON=300000;
 function json_(obj){return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);}
