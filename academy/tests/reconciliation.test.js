@@ -53,4 +53,14 @@ test('repeated import no duplicate attempts',()=>assert.equal(again.state.attemp
 test('repeat keeps conflict count stable',()=>assert.equal(again.stats.conflicts,merged.stats.conflicts));
 test('input backup never mutated',()=>assert.equal(phone.grammarWork['0:g1'].text,'Phone original'));
 test('reject invalid backup',()=>assert.throws(()=>check({}),/Invalid/));
-console.log(passed+'/20 synthetic reconciliation checks passed');
+test('same attempt identity deduplicated and both variants preserved',()=>{
+ const x=mergeState({attempts:[{key:'0:g1',date:'2026-12-01',status:'phone'}]}, {attempts:[{key:'0:g1',date:'2026-12-01',status:'laptop'}]});
+ assert.equal(x.state.attempts.length,1);
+ assert.equal(x.state.reconciliation.conflicts.find(c=>c.path.startsWith('attempts[')).versions.length,2);
+});
+test('same exam session ID does not duplicate',()=>{
+ const x=mergeState({attempts:[],examPractice:{sessions:[{id:'one',text:'phone'}]}},{attempts:[],examPractice:{sessions:[{id:'one',text:'laptop'}]}});
+ assert.equal(x.state.examPractice.sessions.length,1);
+ assert.equal(x.state.reconciliation.conflicts.find(c=>c.path.startsWith('examPractice.sessions[')).versions.length,2);
+});
+console.log(passed+'/22 synthetic reconciliation checks passed');
