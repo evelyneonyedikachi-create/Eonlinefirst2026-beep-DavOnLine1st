@@ -24,15 +24,13 @@ export const LyricGenSandbox: React.FC = () => {
     setIsLoading(true);
 
     try {
-      let code = sessionStorage.getItem("onlinefirst_ai_access_code") || "";
-      if (!code) {
-        code = window.prompt("Private AI Studio learner access code:")?.trim() || "";
-        if (code) sessionStorage.setItem("onlinefirst_ai_access_code", code);
-      }
-      if (!code) throw new Error("No evaluator code was entered.");
+      const sessionReply = await fetch("/api/academy/session",{credentials:"same-origin",cache:"no-store"});
+      const session = await sessionReply.json().catch(()=>({}));
+      if(!sessionReply.ok || !session.authenticated || !session.user?.csrf)throw Error("Sign in under Mission Control to use live AI. Offline example available below.");
       const response = await fetch("/api/sandbox/generate-nlp", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-OnlineFirst-Access": code },
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-AI001-CSRF": session.user.csrf },
         body: JSON.stringify({ style, topic, temperature }),
       });
       const data = await response.json();
