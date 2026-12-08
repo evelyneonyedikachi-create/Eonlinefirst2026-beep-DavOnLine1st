@@ -1,7 +1,7 @@
 import {prepare,text,generate,failure} from "../_shared.js";
 const styles=new Set(["kanye","cyberpunk","insult","villain"]);
 export default async function handler(req:any,res:any){
- if(!prepare(req,res))return;
+ if(!(await prepare(req,res)))return;
  const style=text(req.body?.style,30),topic=text(req.body?.topic,220),temperature=Number(req.body?.temperature);
  if(!styles.has(style))return res.status(400).json({error:"Choose a listed training style."});
  try{
