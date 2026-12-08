@@ -60,6 +60,16 @@ async function selectProfile(profile,accessRole){
   announce('Profilzugang erfolgreich geprüft. Bestehende Datensätze bleiben unverändert.');
  }catch(e){fail(e);$('profileAction').hidden=true}
 }
+async function createLearner(){
+ if(!session?.user?.id)throw Error('Anmeldung erforderlich.');
+ const label=(prompt('Kurzer Profilname (z. B. „Mein Lernprofil“):','Mein Lernprofil')||'').trim();
+ if(!label||label.length>80)return;
+ const result=await db('/academy_learners','POST',{label,owner_auth_id:session.user.id},'return=representation');
+ const created=Array.isArray(result)?result[0]:result;
+ if(!created?.id)throw Error('Das neue Lernprofil konnte nicht bestätigt werden.');
+ announce('Geschütztes Profil erstellt. Aktuell wurden noch keine lokalen Lernfortschritte übertragen.');
+ await reloadProfiles();
+}
 async function initialImport(){
  if(!selected||role!=='learner')throw Error('Dieses Profil erlaubt keine Lern-Datenimporte.');
  const file=$('backupFile').files?.[0];
@@ -92,6 +102,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const butt
 });
 $('refresh').onclick=()=>reloadProfiles().catch(fail);
 $('logout').onclick=async()=>{try{await auth('/sign-out','POST',{})}catch{}signedIn(false);announce('Abgemeldet. Lokale Lernaufgaben bleiben unberührt.')};
+$('createLearner').onclick=()=>createLearner().catch(fail);
 $('startImport').onclick=()=>initialImport().catch(fail);
 $('downloadCloud').onclick=()=>downloadCloud().catch(fail);
 reloadProfiles().catch(err=>{signedIn(false);announce('Nur eingeladene Konten können sich anmelden. '+err.message,true)});
