@@ -15,6 +15,6 @@ test("Original 50/300 XP awards retained",()=>{assert.ok(app.includes("progress.
 test("New learners start without fabricated historical progress",()=>{assert.match(progress,/xp:\s*0,\s*level:\s*1/);});
 test("Consultation and safeguarding do not fake sent status",()=>{assert.ok(!file("src/components/ContactPage.tsx").includes("Fallback graceful success"));assert.ok(file("src/components/SafeguardingModal.tsx").includes("result.delivered"));});
 test("Mentor errors do not yield fake grades",()=>{assert.ok(!file("src/components/AiMentorChat.tsx").includes("score: 92"));});
-test("Vercel API handlers and private-access gate exist",()=>{for(const p of ["api/health.ts","api/mentor/chat.ts","api/mentor/review.ts","api/mentor/challenge.ts","api/consultation.ts","api/safeguard/report.ts"])assert.ok(file(p).includes("export default"));assert.ok(file("api/_shared.js").includes("AI_ACCESS_CODE"));});
+test("Vercel API handlers and private-access gate exist",()=>{for(const p of ["api/health.ts","api/mentor/chat.ts","api/mentor/review.ts","api/mentor/challenge.ts","api/consultation.ts","api/safeguard/report.ts"])assert.ok(file(p).includes("export default"));assert.ok(file("api/_shared.js").includes("AI001_ACCOUNTS_ACTIVE"));});
 console.log(`${passed}/12 source-level checks passed; these do not substitute for user-device, AI model or authorization tests.`);
 if(process.exitCode)process.exit(process.exitCode);
