@@ -96,7 +96,9 @@ function planFor(w){
  {id:'w1',day:'Wochenende',kind:'writing',title:wt.title,writing:wt}
  ];
 }
-const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{},vocabSources:{},vocabGoals:[],parentLastSent:null,submissions:{},reviewDrafts:{}});
+const examTasks=[{"id":"leserbrief","type":"Leserbrief","title":"Digitale Medien im Unterricht","source":"In einem Schulforum wird diskutiert, ob Smartphones im Unterricht grundsätzlich ausgeschaltet bleiben sollten. Einige Schülerinnen und Schüler betonen, dass digitale Wörterbücher und Lernprogramme hilfreich sind. Andere berichten, dass Benachrichtigungen sie beim Lesen und Schreiben ablenken. Die Schulleitung überlegt, klare Regeln mit begründeten Ausnahmen einzuführen.","prompt":"Verfasse einen Leserbrief an die Redaktion des Schulforums. Gib die Kernpositionen des Ausgangstexts korrekt wieder, nimm begründet Stellung und formuliere einen konkreten Appell.","steps":["Anlass, Anrede und Bezug auf den Ausgangstext","Kernaussagen des Materials richtig wiedergeben","Eigene Position begründen und mit einem Beispiel stützen","Adressatengerechter Appell und Schluss"]},{"id":"eroerterung","type":"Erörterung","title":"Hausübungen und Lernzeiten","source":"In einer fiktiven Klassendiskussion berichten Lernende sehr unterschiedlich über Hausübungen: Einige arbeiten damit gezielt an Schwächen, andere erleben hauptsächlich Zeitdruck. Die Aussagen dienen als Übungsmaterial und sind keine wissenschaftliche Erhebung.","prompt":"Erörtere Chancen und Grenzen regelmäßiger Hausübungen. Formuliere eine These, mindestens zwei nachvollziehbare Argumente, einen ernst zu nehmenden Einwand und ein begründetes Fazit.","steps":["Problem und These klar formulieren","Zwei Argumente mit Begründung und Beispiel entfalten","Gegenargument angemessen darstellen","Begründet abwägen und ein Fazit ziehen"]},{"id":"kommentar","type":"Kommentar","title":"KI als Lernhilfe","source":"Eine Schule erwägt, KI-Tools zur Textüberarbeitung zuzulassen, jedoch nicht zum Verfassen vollständiger Aufgaben. Dabei stellt sich die Frage, wie eigene Leistung sichtbar bleiben kann.","prompt":"Schreibe einen Kommentar für eine Schülerzeitung. Beziehe klar Position und begründe, wann KI beim Lernen sinnvoll ist und wann sie eigenständiges Denken verhindert.","steps":["Prägnanten Einstieg formulieren","Klare Position mit nachvollziehbarer Begründung","Adressatenbezug und passende journalistische Sprache","Überzeugender Schluss mit erkennbarem Standpunkt"]},{"id":"meinungsrede","type":"Meinungsrede","title":"Mitbestimmung an Schulen","source":"Die Schülervertretung plant eine öffentliche Diskussion über Mitbestimmung. Bisher dürfen Schülerinnen und Schüler Vorschläge einreichen, erfahren aber nicht immer, was aus ihnen wird.","prompt":"Verfasse eine Meinungsrede für eine Schulversammlung. Überzeuge die Zuhörenden von einer konkreten Verbesserung. Nutze eine verständliche Struktur und passende rhetorische Mittel.","steps":["Publikum direkt ansprechen","Konkrete Forderung verständlich begründen","Beispiele und angemessene rhetorische Mittel nutzen","Mit einer einprägsamen Handlungsaufforderung schließen"]},{"id":"textanalyse","type":"Textanalyse","title":"Sprache und Aufmerksamkeit","source":"„Immer erreichbar, selten bei der Sache“ – so beschreibt eine Schulsprecherin ihren Alltag. Sie sagt nicht, dass Technik das Lernen unmöglich mache. Vielmehr fordert sie bewusste Phasen der Konzentration. Ihre Gegenüberstellung von „immer“ und „selten“ verdeutlicht den Widerspruch zwischen digitaler Verfügbarkeit und innerer Ruhe. Am Schluss fordert sie ihre Mitschülerinnen und Mitschüler auf, Benachrichtigungen während konzentrierter Arbeit auszuschalten.","prompt":"Analysiere diesen eigens verfassten Sachtext. Untersuche Thema, Aufbau, sprachliche Mittel, Wirkung und kommunikative Absicht. Trenne Beobachtung von Interpretation.","steps":["Textgegenstand und Kernaussagen korrekt erfassen","Aufbau und Argumentationsgang untersuchen","Sprachliche Mittel mit wörtlichem Textbeleg erklären","Wirkung und Absicht plausibel begründen"]},{"id":"textinterpretation","type":"Textinterpretation","title":"An der Haltestelle","source":"Es war noch dunkel, als Mira die Haltestelle erreichte. Im Fenster des Busses spiegelte sich die leere Straße. Sie hielt den Brief in der Hand, den sie seit Tagen nicht geöffnet hatte. Als der Bus anhielt, blieb sie stehen. Hinter ihr klapperte ein Fahrrad über das Kopfsteinpflaster. „Heute“, sagte sie leise, und strich den Umschlag glatt.","prompt":"Interpretiere den eigens für diese Übung geschriebenen Kurztext. Untersuche Erzählweise, Stimmung, Symbole und mögliche Deutungen. Belege Interpretationen durch Textstellen.","steps":["Erzählsituation und Handlung sachlich erfassen","Erzählperspektive und Sprache mit Belegen analysieren","Deutungshypothese begründet entwickeln","Alternative Deutung erwägen, ohne unbelegte Fakten zu erfinden"]},{"id":"zusammenfassung","type":"Zusammenfassung","title":"Lernzeiten sinnvoll planen","source":"Viele Lernende teilen große Aufgaben in kleinere Schritte ein. Ein Wochenplan macht sichtbar, welche Arbeiten zuerst erledigt werden müssen. Pausen helfen dabei, Aufmerksamkeit und Motivation zu erhalten. Allerdings funktioniert ein Plan nicht für alle Menschen gleich gut. Wer merkt, dass bestimmte Ziele regelmäßig zu hoch angesetzt sind, sollte den Zeitplan anpassen und Prioritäten neu ordnen.","prompt":"Fasse den Ausgangstext sachlich, knapp und in eigenen Worten zusammen. Verzichte auf Kommentare, eigene Beispiele oder Wertungen.","steps":["Die zentralen Aussagen korrekt wiedergeben","Keine eigenen Wertungen oder Beispiele ergänzen","Sachliche Formulierung in eigenen Worten verwenden","Aussagen sinnvoll verdichten und gliedern"]},{"id":"oraloutline","type":"Mündliche Vorbereitung","title":"Argumente für eine Diskussion vorbereiten","source":"Eine Klasse diskutiert, ob Hausübungen durch selbst gewählte Lernprojekte ersetzt werden sollten. Beide Ansätze haben Vor- und Nachteile.","prompt":"Erstelle eine schriftliche Stichwortvorbereitung für eine mündliche Stellungnahme: These, zwei Argumente, Gegenposition, Beispiel, Fazit und zwei mögliche Rückfragen. Sprich danach freiwillig frei, ohne dass deine Stimme automatisch bewertet wird.","steps":["These in einem klaren Satz festhalten","Zwei Argumente mit Beispielen vorbereiten","Gegenposition und Rückfragen berücksichtigen","Fazit frei und verständlich formulieren"]}];
+const examLevels=[{"id":"basis","label":"Oberstufe · Einstieg","minutes":20,"min":120,"max":200},{"id":"vertiefung","label":"Oberstufe · Vertiefung","minutes":40,"min":240,"max":350},{"id":"matura","label":"Matura-orientiertes Training","minutes":60,"min":300,"max":450}];
+const empty=()=>({completed:{},grammarWork:{},attempts:[],reports:[],deadline:null,writingActive:null,mastery:{},masteryEvidence:{},rulesViewed:{},selectedWeek:0,oralDeadline:null,oralActive:null,oralDone:{},writingTopicByWeek:{},vocabSources:{},vocabGoals:[],parentLastSent:null,submissions:{},reviewDrafts:{},examPractice:{sessions:[],drafts:{},checks:{},choice:'leserbrief',level:'basis',deadline:null}});
 let state;try{state={...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{state=empty()}
 let page=new URLSearchParams(location.search).has('parent')?'parent':'home',currentWeek=weekIdx(),week=currentWeek,selectedExercise='g1',ruleOpen=0,scans=[],transcription='',aiReport=null;
 let voiceRecorder=null,voiceStream=null,voiceBlob=null,voiceUrl=null,voiceReport=null,voiceBusy=false,voiceRecording=false,voiceDiscard=false;
@@ -111,7 +113,7 @@ const get=(w,id)=>planFor(w).find(x=>x.id===id);
 const done=(w,id)=>!!state.completed[w+':'+id];
 const overdue=()=>{const arr=[];for(let i=0;i<currentWeek;i++){const missing=planFor(i).filter(x=>!done(i,x.id));if(missing.length)arr.push({week:i,missing})}return arr};
 function nav(){
- const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte'],['history','▤','Übungsarchiv'],['parent','◈','Elternansicht']];
+ const items=[['home','⌂','Wochenplan'],['grammar','✎','Grammatik & Satzaufbau'],['vocabulary','Aa','Wortschatz & Ausdruck'],['writing','▤','Schreibwerkstatt'],['exam','◉','Prüfungstraining'],['oral','🎙','Mündliches Training'],['review','✓','Scan & Korrektur'],['progress','↗','Fortschritte'],['history','▤','Übungsarchiv'],['parent','◈','Elternansicht']];
  el('menu').innerHTML=items.map(n=>'<button class="nav'+(page===n[0]?' active':'')+'" data-nav="'+n[0]+'"><span>'+n[1]+'</span>'+n[2]+'</button>').join('');
 }
 function render(){
@@ -120,6 +122,7 @@ function render(){
  if(page==='grammar')out=grammar();
  if(page==='vocabulary')out=vocabulary();
  if(page==='writing')out=writing();
+ if(page==='exam')out=examPractice();
  if(page==='oral')out=oral();
  if(page==='review')out=review();
  if(page==='progress')out=progress();
@@ -143,8 +146,12 @@ function render(){
   state.writingTopicByWeek=state.writingTopicByWeek||{};
   state.writingTopicByWeek[week]=Number(e.target.value);save();render();
  };
+ if(el('examChoice'))el('examChoice').onchange=e=>{persistVisibleDraft();examState().choice=e.target.value;save();render()};
+ if(el('examLevel'))el('examLevel').onchange=e=>{persistVisibleDraft();examState().level=e.target.value;save();render()};
+ if(page==='exam'&&el('examText'))el('examText').oninput=()=>{const x=examState();x.drafts[examKey()]=el('examText').value;save();const num=(el('examText').value.trim().match(/\S+/g)||[]).length;el('examWords').textContent=num+' Wörter · Richtwert '+examLevel().min+'–'+examLevel().max};
  if(el('oralTopic'))el('oralTopic').onchange=e=>{if(voiceRecording){stopVoiceRecording();}state.oralTopic=Number(e.target.value);clearVoiceFile();save();render()};
  if(page==='writing')tick();
+ if(page==='exam')tickExam();
  if(page==='oral')tickOral();
 }
 function go(p){persistVisibleDraft();page=p;render();window.scrollTo({top:0,behavior:'smooth'})}
@@ -175,6 +182,7 @@ function persistVisibleDraft(){
   const notice=el('grammarAutosaveStatus');
   if(notice)notice.textContent='✓ Entwurf automatisch auf diesem Gerät gespeichert.';
  }
+ if(page==='exam'&&el('examText')){const x=examState(),key=examKey();if(x.drafts[key]!==el('examText').value){x.drafts[key]=el('examText').value;save()}}
  if(page==='review'&&el('transcript')){
   const key=reviewKey();
   const text=el('transcript').value;
@@ -267,6 +275,64 @@ function grammar(){
  fold('Zwei Absätze · 10–15 Min.','<p class="muted">Schreibe <b>zwei eigenständige Absätze</b> zum gleichen Thema. Du darfst den Ausgangstext in eigenen Worten neu formulieren oder deine eigene Position entwickeln. Nutze bewusst mindestens fünf der wiederholten Grammatikregeln. Ziel: insgesamt 120–200 Wörter.</p><label for="ownText">Deine zwei Absätze</label><textarea id="ownText" rows="12" placeholder="Schreibe deinen ersten Absatz. Lass eine Leerzeile frei und beginne dann den zweiten Absatz.">'+esc(saved.text||'')+'</textarea><p id="wordCounter" class="muted small">Aktuell: '+((saved.text||'').trim().match(/\S+/g)||[]).length+' Wörter</p><div class="actions">'+btn('Entwurf speichern','saveGrammar')+btn('Absatz mit KI prüfen','analyzeGrammar',true)+'</div><div id="grammarStatus" class="status" aria-live="polite"></div>')+
  fold('Übung abschließen','<p class="muted">Dokumentiere deine Übung erst, nachdem du die fünf fehlerhaften Sätze korrigiert und zwei eigene Absätze geschrieben hast. Beherrschte Regeln werden erst nach wiederholter, überprüfter Anwendung ausgewiesen.</p><div class="actions">'+btn('Übung dokumentieren','completeGrammar',true)+'</div>');
 }
+
+function examState(){
+ if(!state.examPractice||typeof state.examPractice!=='object')state.examPractice={sessions:[],drafts:{},checks:{},choice:'leserbrief',level:'basis',deadline:null};
+ const x=state.examPractice;x.sessions=Array.isArray(x.sessions)?x.sessions:[];x.drafts=x.drafts||{};x.checks=x.checks||{};
+ return x;
+}
+function examTask(){return examTasks.find(t=>t.id===examState().choice)||examTasks[0]}
+function examLevel(){return examLevels.find(x=>x.id===examState().level)||examLevels[0]}
+function examKey(){return examTask().id+':'+examLevel().id}
+function examPractice(){
+ const x=examState(),t=examTask(),level=examLevel(),key=examKey(),draft=x.drafts[key]||'';
+ const checkNames=['Inhalt / Arbeitsauftrag','Textstruktur / Kohärenz','Ausdruck / Stil','Sprachrichtigkeit'];
+ const check=x.checks[key]||{};
+ const entries=x.sessions.slice().reverse().slice(0,20);
+ return hero('Ergänzendes Prüfungsmodul','Prüfungstraining','Eigene schriftliche Übungsmaterialien nach österreichischen Textsorten. Dein bestehender Wochenplan, die Grammatikübungen und frühere Abgaben bleiben unverändert.')+
+ '<div class="notice"><b>Hinweis:</b> Diese Aufgaben sind eigenständig verfasste Trainingsbeispiele, keine offiziellen Matura-Aufgaben und keine vollständige Prüfungssimulation. Die Zeit- und Wortvorgaben sind didaktische Übungswerte. Bei der österreichischen SRDP werden zwei Texte zu Textbeilagen verfasst; maßgeblich sind die offiziellen Vorgaben der jeweiligen Prüfung.</div>'+
+ fold('1 · Textsorte und Schwierigkeit',
+ '<div class="two"><div class="field"><label for="examChoice">Textsorte / Übungsformat</label><select id="examChoice">'+examTasks.map(v=>'<option value="'+v.id+'"'+(v.id===t.id?' selected':'')+'>'+esc(v.type+' · '+v.title)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="examLevel">Schwierigkeitsgrad</label><select id="examLevel">'+examLevels.map(v=>'<option value="'+v.id+'"'+(v.id===level.id?' selected':'')+'>'+esc(v.label)+'</option>').join('')+'</select></div></div>'+
+ '<p class="muted small">Trainingszeit: '+level.minutes+' Minuten · Orientierungsumfang: '+level.min+'–'+level.max+' Wörter. Keine amtlichen Wortzahlvorgaben.</p>','blue',true,'Auswahl')+
+ fold('2 · Ausgangstext und Arbeitsauftrag',
+ '<h3>'+esc(t.title)+'</h3><div class="source"><b>Eigener Übungstext</b><p>'+esc(t.source)+'</p></div><p><b>Aufgabe:</b> '+esc(t.prompt)+'</p>'+
+ '<details><summary>Arbeitsplanung & Musteraufbau (keine fertige Lösung)</summary><ol>'+t.steps.map(z=>'<li>'+esc(z)+'</li>').join('')+'</ol><p class="muted">Orientiere dich an der Struktur, formuliere aber den gesamten Text selbst.</p></details>','teal',true,'Material')+
+ fold('3 · Eigenen Text verfassen',
+ '<div class="exam-clock" id="examClock">'+String(level.minutes).padStart(2,'0')+':00</div><div class="actions">'+btn('Trainingszeit starten','exam:start',true)+btn('Timer beenden','exam:stop')+'</div>'+
+ '<label for="examText">Dein eigener Entwurf</label><textarea id="examText" rows="12" placeholder="Plane deinen Text und formuliere ihn selbst.">'+esc(draft)+'</textarea>'+
+ '<p id="examWords" class="muted small">'+(draft.trim().match(/\\S+/g)||[]).length+' Wörter · Richtwert '+level.min+'–'+level.max+'</p>'+
+ '<p class="muted small">Der Text wird bei Eingaben lokal gespeichert. Das Ablaufen des Timers dokumentiert keine Abgabe.</p>','blue',true,'Üben')+
+ fold('4 · Selbstkontrolle vor Abgabe',
+ '<p class="muted small">Diese Checkliste ist eine Selbstkontrolle, keine offizielle Benotung und keine KI-Bewertung. Wähle nur Punkte, die du selbst überprüft hast.</p>'+
+ checkNames.map((name,i)=>'<label class="check exam-check"><input type="checkbox" data-exam-check="'+i+'"'+(check[i]?' checked':'')+'><span>'+esc(name)+'</span></label>').join('')+
+ '<div class="actions">'+btn('Eigenen Versuch dokumentieren','exam:submit',true)+'</div><p id="examFeedback" class="status" role="status"></p>','green',false,'Vier Kriterien')+
+ fold('5 · Bisherige Prüfungsübungen',entries.length?entries.map(e=>'<details class="archive-entry"><summary>'+esc(e.type+' · '+e.title)+' · '+esc(new Date(e.date).toLocaleDateString('de-AT'))+'</summary><div class="archive-entry-body"><p class="muted">Stufe: '+esc(e.level)+' · '+e.wordCount+' Wörter · Selbstkontrolle: '+e.checked+'/4 Kriterien</p><div class="archive-text">'+esc(e.text)+'</div></div></details>').join(''):'<p class="muted">Noch kein dokumentierter Versuch.</p>','slate',false,entries.length+' Einträge')+
+ '<p class="muted small">Quelle zu offiziellen Formaten: <a href="https://www.matura.gv.at/srdp/unterrichtssprache" target="_blank" rel="noopener noreferrer">SRDP Unterrichtssprache (Bundesministerium)</a>.</p>';
+}
+function examCommand(action){
+ const x=examState(),key=examKey(),level=examLevel();
+ if(action==='start'){if(x.deadline&&x.deadline>Date.now()){alert('Eine Trainingszeit läuft bereits.');return}x.deadline=Date.now()+level.minutes*60000;save();tickExam();return}
+ if(action==='stop'){if(!x.deadline)return;if(!confirm('Trainingszeit beenden? Der Entwurf bleibt gespeichert und wird nicht automatisch abgegeben.'))return;x.deadline=null;save();tickExam();return}
+ if(action==='submit'){
+  const text=(el('examText')?.value||x.drafts[key]||'').trim();
+  if(text.length<70){el('examFeedback').textContent='Bitte zuerst einen zusammenhängenden eigenen Text verfassen (mindestens 70 Zeichen).';return}
+  if(!confirm('Eigenen Entwurf als Übung dokumentieren? Die aktuelle Fassung wird unveränderlich ins Übungsarchiv übernommen.'))return;
+  const checks={};document.querySelectorAll('[data-exam-check]').forEach(node=>{checks[node.dataset.examCheck]=node.checked});
+  x.checks[key]=checks;
+  x.drafts[key]=text;
+  x.sessions.push({id:'session-'+Date.now(),date:new Date().toISOString(),task:examTask().id,type:examTask().type,title:examTask().title,level:level.label,text,wordCount:(text.match(/\S+/g)||[]).length,checked:Object.values(checks).filter(Boolean).length,criteria:checks,status:'Eigenständiger Übungsversuch; keine Schulnote'});
+  x.deadline=null;save();render();
+  return;
+ }
+}
+function tickExam(){
+ const clock=el('examClock');if(!clock)return;
+ const x=examState(),millis=x.deadline?Math.max(0,x.deadline-Date.now()):examLevel().minutes*60000;
+ const sec=Math.ceil(millis/1000);clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ if(x.deadline&&millis===0){x.deadline=null;save();const status=el('examFeedback');if(status)status.textContent='Trainingszeit beendet. Dein Entwurf bleibt erhalten, aber wird nicht automatisch eingereicht.'}
+}
+
 function writing(){
  let t=get(week,selectedExercise);
  if(!t||t.kind!=='writing'){selectedExercise='w1';t=get(week,'w1')}
@@ -567,6 +633,7 @@ async function callAI(mode){
  }
 }
 function command(c){
+ if(c.startsWith('exam:'))return examCommand(c.slice(5));
  if(c.startsWith('go:'))return goto(c.slice(3));
  if(c.startsWith('task:')){const [,w,id]=c.split(':');return taskOpen(+w,id)}
  if(c.startsWith('choose:')){persistVisibleDraft();selectedExercise=c.slice(7);return render()}
@@ -644,4 +711,4 @@ async function importProgress(e){try{const f=e.target.files[0];if(!f)return;cons
 window.addEventListener('pagehide',persistVisibleDraft);
 window.AcademySync.init({getState:()=>state,applyState:remote=>{const keep={deadline:state.deadline,writingActive:state.writingActive,oralDeadline:state.oralDeadline,oralActive:state.oralActive};state={...empty(),...remote,...keep};localStorage.setItem(KEY,JSON.stringify(state));},getPage:()=>page,render,planFor,weekIdx,grammarRules});
 render();
-setInterval(()=>{const now=weekIdx();if(now!==currentWeek){currentWeek=now;if(page==='home')render()}if(page==='writing')tick();if(page==='oral')tickOral()},1000);
+setInterval(()=>{const now=weekIdx();if(now!==currentWeek){currentWeek=now;if(page==='home')render()}if(page==='writing')tick();if(page==='exam')tickExam();if(page==='oral')tickOral()},1000);
