@@ -1,4 +1,4 @@
-import {ready,esc,text,send} from "./_mail";
+import {ready,esc,text,send} from "./_mail.ts";
 export default async function handler(req:any,res:any){
  if(!ready(req,res))return;
  const b=req.body||{},email=text(b.email,200),name=text(b.parentName,120);
