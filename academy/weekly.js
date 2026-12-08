@@ -399,6 +399,9 @@ function review(){
 function reportHTML(r){
  const issues=Array.isArray(r.issues)?r.issues:[];
  let html='<div class="answer"><b>Gesamteindruck</b><p>'+esc(r.summary||'')+'</p><span class="muted">Wortzahl: '+esc(r.wordCount||'–')+'</span></div>';
+ const rubric=Array.isArray(r.rubric)?r.rubric:[];
+ html+='<p class="notice"><b>Hinweis:</b> Diese Einschätzung der KI ist eine unverbindliche Lernhilfe, keine offizielle Schulnote. Objektive Korrekturen und subjektive Texturteile sind getrennt zu betrachten.</p>';
+ if(rubric.length)html+='<details class="study-fold tone-blue" open><summary><span class="fold-heading">Strukturierte Textanalyse · vier Kriterien</span></summary><div class="fold-content">'+rubric.map(x=>'<div class="task"><b>'+esc(x.criterion||'Kriterium')+'</b><p class="muted small">'+esc(x.nature||'KI-Einschätzung')+'</p><p>'+esc(x.feedback||'')+'</p>'+(x.evidence?'<p><b>Textbeleg:</b> „'+esc(x.evidence)+'“</p>':'<p class="muted small">Kein bestätigter wörtlicher Textbeleg.</p>')+'</div>').join('')+'</div></details>';
  const applied=Array.isArray(r.appliedRules)?r.appliedRules:[],missed=Array.isArray(r.missedRules)?r.missedRules:[];
  if(applied.length||missed.length)html+='<div class="two"><div class="notice good"><b>Gut angewendet</b><p>'+applied.map(esc).join(' · ')+'</p></div><div class="notice"><b>Noch üben</b><p>'+missed.map(esc).join(' · ')+'</p></div></div>';
  html+=issues.map((x,i)=>'<div class="task"><b>'+esc(x.category||'Fehler')+'</b><p><b>Im Text:</b> '+esc(x.original||'')+'</p><p>'+esc(x.explanation||'')+'</p><details><summary>Hinweis öffnen</summary><p>'+esc(x.hint||'Überprüfe den Satz.')+'</p></details><label for="fix'+i+'">Deine eigene Verbesserung</label><input id="fix'+i+'" type="text"><div class="actions">'+btn('Mögliche Korrektur anzeigen','model:'+i)+'</div><p class="answer hidden" id="solution'+i+'">'+esc(x.exampleCorrection||'')+'</p></div>').join('');
