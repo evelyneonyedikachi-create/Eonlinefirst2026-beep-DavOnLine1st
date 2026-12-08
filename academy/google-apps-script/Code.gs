@@ -23,6 +23,8 @@ function clean_(obj){
  ['completed','grammarWork','submissions','reviewDrafts','mastery','masteryEvidence','rulesViewed','oralDone','writingTopicByWeek','vocabSources'].forEach(k=>out[k]=safeObj_(src[k]));
  ['attempts','reports','oralReports','vocabGoals'].forEach(k=>out[k]=Array.isArray(src[k])?src[k]:[]);
  out.parentLastSent=src.parentLastSent||null;
+ const exam=safeObj_(src.examPractice);
+ out.examPractice={sessions:Array.isArray(exam.sessions)?exam.sessions.slice(-150):[],drafts:safeObj_(exam.drafts),checks:safeObj_(exam.checks),choice:typeof exam.choice==='string'?exam.choice:'leserbrief',level:typeof exam.level==='string'?exam.level:'basis',deadline:null};
  // Timers, currently selected page, voice blobs and scans are deliberately not synced.
  return out;
 }
@@ -60,6 +62,7 @@ function merge_(server,client){
  out.writingTopicByWeek=Object.assign({},a.writingTopicByWeek,b.writingTopicByWeek);
  out.vocabGoals=unique(a.vocabGoals,b.vocabGoals,3);
  out.parentLastSent=b.parentLastSent||a.parentLastSent||null;
+ out.examPractice={sessions:unique(a.examPractice?.sessions||[],b.examPractice?.sessions||[],150),drafts:Object.assign({},a.examPractice?.drafts||{},b.examPractice?.drafts||{}),checks:Object.assign({},a.examPractice?.checks||{},b.examPractice?.checks||{}),choice:b.examPractice?.choice||a.examPractice?.choice||'leserbrief',level:b.examPractice?.level||a.examPractice?.level||'basis',deadline:null};
  return out;
 }
 function read_(){
