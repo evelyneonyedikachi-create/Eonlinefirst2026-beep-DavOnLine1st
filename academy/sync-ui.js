@@ -1,5 +1,6 @@
 (function(){
  'use strict';
+ const LEGACY_SYNC_ALLOWED=false; // Shared-code single-row prototype is unsafe for multiple learners; preserve code but keep it dormant.
  const DEVICE_KEY='academy_student_sync_code_v1';
  const PARENT_KEY='academy_parent_view_code_v1';
  let app=null,busy=false,pending=false,version=0,timeout=null,progress=null,parentBusy=false;
@@ -8,6 +9,7 @@
  const readCode=()=>{try{return localStorage.getItem(DEVICE_KEY)||''}catch{return ''}};
  const parentCode=()=>{try{return sessionStorage.getItem(PARENT_KEY)||''}catch{return ''}};
  function panel(){
+  if(!LEGACY_SYNC_ALLOWED)return '<section class="sync-panel"><div class="section-head"><strong>Private Lernprofile</strong><span class="tag">Einladungszugang</span></div><p class="muted small">Die frühere Freischaltcode-Synchronisierung ist zur Datensicherheit pausiert. Dein Lernfortschritt bleibt auf diesem Gerät gespeichert; vor einem Profilwechsel bitte das vollständige Backup unter „Fortschritte“ herunterladen.</p><div class="actions"><a class="btn primary" href="/secure-profiles.html">Geschützte Profile öffnen</a></div></section>';
   const paired=!!readCode();
   return '<section class="sync-panel"><div class="section-head"><strong>Handy & Laptop synchronisieren</strong><span class="tag">'+(paired?'Verbunden':'Nicht verbunden')+'</span></div>'+
    '<p class="muted small">Ein Lerncode auf beiden Geräten verbindet deine Übungen, Grammatiktexte, Wortschatzziele und Fortschritte über eine private Google-Tabelle. Bilder und Sprachaufnahmen werden nicht übertragen.</p>'+
@@ -16,6 +18,7 @@
    (paired?'<button class="btn" data-cmd="syncUnlink">Verbindung lösen</button>':'')+'</div></section>';
  }
  function parentPage(){
+  if(!LEGACY_SYNC_ALLOWED)return '<div class="eyebrow">Geschützter Elternbereich</div><h1 class="title">Elternansicht</h1><p class="intro">Der neue Zugang nutzt persönliche Anmeldungen und getrennte Lernprofile. Erst nach Einrichtung der Einladung und der sicheren Übernahme sind Fortschritte über mehrere Geräte abrufbar.</p><div class="notice">Die frühere gemeinsam verwendete Google-Sheets-Zugangscode-Methode ist gesperrt. Es werden keine echten Schülerdaten über einen gemeinsamen Code freigegeben.</div><div class="actions"><a class="btn primary" href="/secure-profiles.html">Zur geschützten Anmeldung</a></div>';
   const summary=progress;
   return '<div class="eyebrow">Privater Elternbereich</div><h1 class="title">Davids Lernfortschritt</h1><p class="intro">Der aktuelle Stand kommt aus einer privaten Google-Tabelle. Nur mit dem Elterncode zugänglich.</p>'+
   '<div class="actions"><button class="btn primary" data-cmd="parentRefresh">'+(parentCode()?'Bericht aktualisieren':'Elterncode eingeben')+'</button>'+
@@ -72,7 +75,7 @@
   }
  }
  function queue(){
-  if(!readCode())return;
+  if(!LEGACY_SYNC_ALLOWED||!readCode())return;
   version++;pending=true;
   if(timeout)clearTimeout(timeout);
   timeout=setTimeout(push,1000);
@@ -112,6 +115,7 @@
   }finally{parentBusy=false;app.render()}
  }
  function command(c){
+  if(c==='syncLink'&&!LEGACY_SYNC_ALLOWED)return window.location.assign('/secure-profiles.html');
   if(c==='syncLink')return link();
   if(c==='syncUnlink')return unlink();
   if(c==='parentRefresh')return loadParent();
@@ -119,6 +123,7 @@
  }
  function init(api){
   app=api;
+  if(!LEGACY_SYNC_ALLOWED)return;
   if(readCode())queue();
   window.addEventListener('online',()=>{if(readCode())queue()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&readCode())queue()});
