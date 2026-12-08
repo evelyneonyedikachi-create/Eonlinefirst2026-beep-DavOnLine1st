@@ -28,9 +28,9 @@ BEGIN
   EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
   BEGIN
-    INSERT INTO ai001_progress(learner_id,org_id,payload) VALUES(learner_b,org_a,'{}'::jsonb);
-    RAISE EXCEPTION 'Cross-tenant progress write incorrectly accepted';
-  EXCEPTION WHEN foreign_key_violation OR unique_violation THEN NULL;
+    UPDATE ai001_progress SET org_id=org_a WHERE learner_id=learner_b;
+    RAISE EXCEPTION 'Cross-tenant progress update incorrectly accepted';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
   END;
   BEGIN
     INSERT INTO ai001_users(org_id,handle,display_name,role,password_hash)
