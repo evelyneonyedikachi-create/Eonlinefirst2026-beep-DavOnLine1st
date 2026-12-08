@@ -43,6 +43,12 @@
 - Not verified: authentic sign-in with user account, actual-device browser session and cookie/JWT compatibility, RLS under two different authenticated users, first import from actual learner backup, collision/merge on two real devices, parent role invitation, screenreader/mobile E2E, performance/load, educational moderation on learner work, download physical delivery.
 - No unsupported feature is declared working. No public sign-up, pricing or payments.
 
+## Deployment verification / limitation
+
+- **Production deployment blocked:** Vercel Hobby API returned HTTP 402 `api-deployments-free-per-day` after more than 100 deployments, with a reported reset delay of 86400 seconds. The usual API deployment method cannot publish this Phase 2 batch immediately; CLI alternative is not installed or authenticated in this execution environment. **GitHub changes are committed but NOT live.** Existing Vercel production remains on the last successfully deployed pre-Phase-2 version.
+- Static syntax and source regression pass (22/22), but real production browser testing of this new release has not occurred.
+- No plan upgrade or billing change was authorized or attempted.
+
 ## Genuine PMO blockers
 
 1. **Required learner-device evidence:** export v2 backup separately from every browser used by David, retain originals, test checksums; there is no remote copy of existing learner history.
