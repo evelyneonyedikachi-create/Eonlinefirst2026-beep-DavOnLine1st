@@ -47,7 +47,7 @@ export const SafeguardingModal: React.FC<SafeguardingModalProps> = ({
         body: JSON.stringify({ category, description, email: studentOrParentEmail, contextSnippet: aiContextSnippet }),
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.delivered) throw new Error(result.error || "Your concern was not delivered.");
+      if (!response.ok || !result.accepted) throw new Error(result.error || "Your concern was not delivered.");
       sound.playSuccess();
       setSubmitted(true);
     } catch (error) {
@@ -111,7 +111,7 @@ export const SafeguardingModal: React.FC<SafeguardingModalProps> = ({
             </div>
             <h3 className="text-xl font-bold text-white">Thank you for reporting</h3>
             <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
-              Your message has been flagged for human review at <span className="text-[#00f2ff] font-mono">onlinefirst2026@gmail.com</span>. We review all feedback to improve the safety and accuracy of our AI tools.
+              Your message was accepted by the email provider for delivery to <span className="text-[#00f2ff] font-mono">onlinefirst2026@gmail.com</span>. Delivery to the mailbox and human review are not guaranteed. We review received feedback to improve the safety and accuracy of our AI tools.
             </p>
             <button
               onClick={() => {
