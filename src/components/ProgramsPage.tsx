@@ -123,6 +123,7 @@ export const ProgramsPage: React.FC<ProgramsPageProps> = ({
 
   return (
     <div className="space-y-8">
+      <p className="rounded-xl border border-cyan-500/25 bg-cyan-950/20 px-4 py-3 text-sm text-slate-300 leading-relaxed">Explore future career pathways while keeping school as your foundation. Salary figures and hiring-demand labels are illustrative, vary by region and experience, and are not guarantees of employment or earnings. This private educational preview does not offer paid training or enrolment.</p>
       {/* 1. Concise Hero Section */}
       <div className="relative rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 p-6 md:p-8 overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-[#00f2ff]/15 via-[#0a192f]/20 to-transparent rounded-full blur-3xl pointer-events-none" />
