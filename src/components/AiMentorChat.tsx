@@ -102,22 +102,19 @@ print("Model coefficients:", model.coef_)`
   };
 
   const requestMentor = async (endpoint: string, payload: Record<string, unknown>) => {
-    let code = sessionStorage.getItem("onlinefirst_ai_access_code") || "";
-    if (!code) {
-      code = window.prompt("Private AI Studio evaluator access code (from your parent or educator):")?.trim() || "";
-      if (!code) throw new Error("AI access code not entered. Your saved learning work is unaffected.");
-      sessionStorage.setItem("onlinefirst_ai_access_code", code);
+    const current = await fetch("/api/academy/session", { credentials: "same-origin", cache: "no-store" });
+    const details = await current.json().catch(() => ({}));
+    if (!current.ok || !details.authenticated || !details.user?.csrf) {
+      throw new Error("Sign in with a private learner invitation under Mission Control first. Your local projects remain accessible.");
     }
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-OnlineFirst-Access": code },
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-AI001-CSRF": details.user.csrf },
       body: JSON.stringify(payload),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      if (response.status === 403) sessionStorage.removeItem("onlinefirst_ai_access_code");
-      throw new Error(data.error || "AI service unavailable. Please try again later.");
-    }
+    if (!response.ok) throw new Error(data.error || "AI service unavailable. Please try again later.");
     return data;
   };
 
@@ -552,11 +549,11 @@ print("Model coefficients:", model.coef_)`
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div className="flex items-center gap-3.5">
                   <div className="p-3 rounded-xl bg-purple-500/20 text-purple-300 font-mono font-black text-2xl border border-purple-500/30">
-                    {reviewResult.score}/100
+                    {reviewResult.score == null ? "Not graded" : `${reviewResult.score}/100`}
                   </div>
                   <div>
                     <span className="text-base font-mono uppercase text-slate-300 font-semibold block">
-                      AI learning estimate (not a grade)
+                      Learning feedback — not an official grade
                     </span>
                     <span className="font-bold text-white text-lg">Indicative review — verify by running tests</span>
                   </div>
