@@ -37,6 +37,7 @@ test("Tenant and assignment checks deny cross-tenant educator access",()=>{
 test("Progress preserves all legacy fields without granting new awards",()=>{
  const a=safeProgress(example());assert.equal(a.xp,300);assert.deepEqual(a.completedMilestones,["s1-m1"]);
  assert.equal(a.submissions["sprint-1"].description,"A working prototype");
+ assert.equal(Object.hasOwn(a.submissions["sprint-1"],"screenshotPreviewUrl"),false,"Image data must stay local");
 });
 test("Invalid sprint numbers and forged XP range are rejected",()=>{
  const a=example();a.completedSprints=["sprint-99"];assert.throws(()=>safeProgress(a));
