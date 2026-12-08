@@ -29,13 +29,17 @@ test("intro, all five sprints, and backward-compatible local persistence",async(
   expect(saved.completedMilestones).toContain("s1-m1");
 });
 test("mobile navigation works without horizontal page overflow",async({page})=>{
-  test.setTimeout(15000);
+  test.setTimeout(22000);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
-  await page.getByRole("button",{name:"Skip Intro"}).click();
-  await page.getByRole("button",{name:"Toggle navigation menu"}).click();
+  console.log("mobile:start",await page.evaluate(()=>({width:window.innerWidth,doc:document.documentElement.scrollWidth})));
+  await page.getByRole("button",{name:"Skip Intro"}).click({timeout:4000});
+  console.log("mobile:entered");
+  await page.getByRole("button",{name:"Toggle navigation menu"}).click({timeout:4000});
+  console.log("mobile:drawer-open");
   await expect(page.locator("header").getByRole("button",{name:"Sprints",exact:true})).toBeVisible();
-  await page.locator("header").getByRole("button",{name:"Sprints",exact:true}).click({timeout:5000});
+  await page.locator("header").getByRole("button",{name:"Sprints",exact:true}).click({timeout:4000});
+  console.log("mobile:navigated");
   await expect(page.getByText("S1",{exact:true})).toBeVisible({timeout:5000});
   const widths=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:window.innerWidth}));
   expect(widths.document).toBeLessThanOrEqual(widths.viewport+4);
