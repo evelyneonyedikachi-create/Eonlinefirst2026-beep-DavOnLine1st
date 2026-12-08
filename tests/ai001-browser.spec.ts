@@ -29,12 +29,14 @@ test("intro, all five sprints, and backward-compatible local persistence",async(
   expect(saved.completedMilestones).toContain("s1-m1");
 });
 test("mobile navigation works without horizontal page overflow",async({page})=>{
+  test.setTimeout(15000);
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.getByRole("button",{name:"Skip Intro"}).click();
   await page.getByRole("button",{name:"Toggle navigation menu"}).click();
-  await page.getByRole("button",{name:"Sprints",exact:true}).click();
-  await expect(page.getByText("S1",{exact:true})).toBeVisible();
+  await expect(page.locator("header").getByRole("button",{name:"Sprints",exact:true})).toBeVisible();
+  await page.locator("header").getByRole("button",{name:"Sprints",exact:true}).click({timeout:5000});
+  await expect(page.getByText("S1",{exact:true})).toBeVisible({timeout:5000});
   const widths=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:window.innerWidth}));
   expect(widths.document).toBeLessThanOrEqual(widths.viewport+4);
 });
