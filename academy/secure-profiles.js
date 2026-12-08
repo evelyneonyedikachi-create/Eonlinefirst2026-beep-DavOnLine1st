@@ -101,7 +101,7 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const butt
  }catch(err){fail(err)}finally{button.disabled=false}
 });
 $('refresh').onclick=()=>reloadProfiles().catch(fail);
-$('logout').onclick=async()=>{try{await auth('/sign-out','POST',{})}catch{}signedIn(false);announce('Abgemeldet. Lokale Lernaufgaben bleiben unberührt.')};
+$('logout').onclick=async()=>{try{await auth('/sign-out','POST',{});signedIn(false);announce('Abgemeldet. Lokale Lernaufgaben bleiben unberührt.')}catch(err){fail(err)}};
 $('createLearner').onclick=()=>createLearner().catch(fail);
 $('startImport').onclick=()=>initialImport().catch(fail);
 $('downloadCloud').onclick=()=>downloadCloud().catch(fail);
