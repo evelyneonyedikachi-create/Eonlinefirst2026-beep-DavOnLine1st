@@ -99,7 +99,7 @@ export const SprintSubmissionForm: React.FC<SprintSubmissionFormProps> = ({
 
     try {
       const url = new URL(liveUrl.trim());
-      if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password || /^(localhost|127\\.|10\\.|192\\.168\\.)/.test(url.hostname) || [...url.searchParams.keys()].some(k=>/^(token|access_token|api_key|password|secret)$/i.test(k))) {
+      if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password || url.hostname==="localhost" || ["127.","10.","192.168."].some(p=>url.hostname.startsWith(p)) || [...url.searchParams.keys()].some(k=>/^(token|access_token|api_key|password|secret)$/i.test(k))) {
         throw new Error("Provide a safe public HTTPS project link without passwords, access tokens or private addresses.");
       }
     } catch (error) {
