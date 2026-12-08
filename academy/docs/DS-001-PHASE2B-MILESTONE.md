@@ -26,8 +26,9 @@ Same existing `academy/` application and original local key `david_deutsch_acade
 - `academy/tests/regression-baseline.js`: **22/22** existing-asset and education-logic source checks pass.
 - `academy/tests/reconciliation.test.js`: **22/22** synthetic tests pass, covering two-device unique records, conflicting submissions, grammar, vocabulary, oral sessions, exam history, repeat-import idempotence and input immutability.
 - Neon isolated test branch `ds001-isolation-regression-2026-12-08`: two fabricated learners inserted (no real identities). Under `SET ROLE authenticated` with no signed JWT, visible learners/progress/receipts = **0/0/0**. Direct progress UPDATE and DELETE privileges denied. This establishes anonymous denial, **not two real authenticated users**.
-- Staging synthetic receipts: two distinct original JSON backups on one learner, two distinct SHA-256 source hashes, **both match stored bytes**, both submitted text versions readable after storage. Database backups are source receipts, not user-device backups.
-- Staging unauthorized learner INSERT was rejected with SQLSTATE 42501 at row-level security after invite-only permission check was repaired.
+- Staging synthetic receipts: two distinct original JSON backups on one learner, two distinct SHA-256 source hashes, **both match stored bytes**, both submitted text versions readable after storage.
+- Portal import-flow mock: archived second device, 2 confirmations, conflict merge, compare-and-swap revision 1→2, verified readback of unique tasks and both submission versions. **Not a real authenticated HTTP call**. Database backups are source receipts, not user-device backups.
+- Staging unauthorized learner INSERT was rejected with SQLSTATE 42501 at row-level security after invite-only permission check was repaired (initial missing permission on allowlist was fixed using a security-definer boolean check).
 - Staging unauthorized `academy_summary_v1` call was rejected with SQLSTATE 42501.
 - Neon production branch: **0 accounts, 0 profiles, 0 progress, 0 migration receipts, 0 enrollment allowlist rows** as last confirmed.
 - Script parsing: `reconcile.js`, `secure-profiles.js`, `sync-ui.js`, `weekly.js` verified; no credentials included.
@@ -45,10 +46,10 @@ Same existing `academy/` application and original local key `david_deutsch_acade
 ## Outstanding acceptance blockers
 
 1. **Actual device exports:** David's mobile and laptop must each export separate original v2 JSON. Preserve both; compare SHA-256 displayed at export and verified at import. The assistant cannot access those browser records.
-2. **Real invite-only accounts:** No Neon Auth users created, no verified learner or parent login. Identity invitations, email verification and role membership require authorized real-user setup. Never invent student credentials.
+2. **Real invite-only accounts:** No Neon Auth users created, no verified learner or parent login. The enrollment allowlist is empty, intentionally preventing a user without explicit operator grant from creating profiles. Identity invitations, email verification and role membership require authorized real-user setup. Never invent student credentials.
 3. **Authenticated end-to-end testing:** Neon session cookie/JWT compatibility, RLS with two real distinct authenticated users, first- and second-device migration, restoration, and mobile browser compatibility have not been verified.
 4. **Continuous sync:** Account-scoped automatic phone/laptop synchronization is deliberately not yet enabled. Manual import/merge is implemented but must be proven with real sessions first.
-5. **Deployment:** Both production and preview attempts were rejected by Vercel Hobby API daily quota HTTP 402 `api-deployments-free-per-day`. No paid upgrade or Vercel security settings change made; existing live Academy remains untouched.
+5. **Deployment:** Production attempt rejected by daily quota; preview attempt without target was also rejected by Vercel Hobby API daily quota HTTP 402 `api-deployments-free-per-day`. No paid upgrade or Vercel security settings change made; existing live Academy remains untouched.
 6. **Independent education and accessibility:** No qualified Austrian-language educator has scored a calibration set, and no Phase 2B live browser/device, WCAG, or load test has occurred.
 
 ## Source and deployment
