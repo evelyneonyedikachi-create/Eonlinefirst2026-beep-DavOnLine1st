@@ -52,3 +52,39 @@ test("uninvited users cannot see fictitious synced progress",async({page})=>{
   await expect(page.getByText("Invitation only")).toBeVisible();
   await expect(page.getByText("Existing users: enter your private handle and password.",{exact:false})).toBeVisible();
 });
+
+test("synthetic JSON export and import restores learner progress without changing real records",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.evaluate(()=>{
+    const key="nexus_ai_user_progress_v1";
+    const original=JSON.parse(localStorage.getItem(key)||"{}");
+    localStorage.setItem(key,JSON.stringify({...original,xp:742,level:3,streakDays:2,
+      completedMilestones:["s1-m1","s2-m1"],
+      completedTimelineSteps:{"sprint-1":[1,2],"sprint-2":[1]},
+      completedSprints:["sprint-1"],
+      submissions:{"sprint-1":{sprintId:"sprint-1",description:"Synthetic test submission",liveUrl:"https://example.org/demo"}},
+      notes:{synthetic:"restore-check"},unlockedBadges:["initiate"]}));
+  });
+  await page.reload();
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.getByRole("button",{name:/MY MISSION/i}).first().click();
+  const [download]=await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button",{name:"Export Progress",exact:true}).click()
+  ]);
+  const stream=await download.createReadStream();
+  if(!stream)throw new Error("Export did not provide a readable file");
+  let raw="";
+  for await (const chunk of stream)raw+=chunk.toString();
+  expect(raw).toContain("s1-m1");
+  await page.locator('input[type="file"][accept*=".json"]').setInputFiles({
+    name:"synthetic-ai001-progress.json",mimeType:"application/json",buffer:Buffer.from(raw)
+  });
+  await expect(page.getByText("Progress successfully imported!")).toBeVisible();
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem("nexus_ai_user_progress_v1")||"{}"));
+  expect(state.xp).toBe(742);
+  expect(state.completedMilestones).toEqual(["s1-m1","s2-m1"]);
+  expect(state.completedSprints).toEqual(["sprint-1"]);
+  expect(state.notes.synthetic).toBe("restore-check");
+});
