@@ -19,7 +19,7 @@ test("Consultation and safeguarding do not fake sent status",()=>{assert.ok(!fil
 test("Mentor errors do not yield fake grades",()=>{assert.ok(!file("src/components/AiMentorChat.tsx").includes("score: 92"));});
 test("Vercel API handlers and private-access gate exist",()=>{for(const p of ["api/health.ts","api/mentor/chat.ts","api/mentor/review.ts","api/mentor/challenge.ts","api/consultation.ts","api/safeguard/report.ts"])assert.ok(file(p).includes("export default"));assert.ok(file("lib/ai001/ai-transport.js").includes("AI001_ACCOUNTS_ACTIVE"));});
 test("All original sprint IDs have review checklists",()=>{const src=file("src/data/sprintAssessment.ts");for(let i=1;i<=5;i++)assert.ok(src.includes('sprintId:"sprint-'+i+'"'));});
-test("Private storage and org-scoped endpoints remain opt-in",()=>{assert.ok(file("src/components/SecureLearningPanel.tsx").includes("VITE_AI001_PRIVATE_ACCOUNTS"));assert.ok(file("lib/ai001/routes/progress.ts").includes("org_id"));});
+test("Private storage and org-scoped endpoints remain opt-in",()=>{assert.ok(file("src/components/SecureLearningPanel.tsx").includes("VITE_AI001_PRIVATE_ACCOUNTS"));assert.ok(file("lib/ai001/routes/progress.js").includes("org_id"));});
 test("Free Hobby function packaging stays within 12 endpoints",()=>{
  const walk=(folder)=>fs.readdirSync(folder,{withFileTypes:true}).flatMap(entry=>{
    const target=path.join(folder,entry.name);
