@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import health from "../api/health.ts";
+import operations from "../api/academy/operations.ts";
 import login from "../lib/ai001/routes/login.ts";
 import session from "../lib/ai001/routes/session.ts";
 import progress from "../lib/ai001/routes/progress.ts";
@@ -43,4 +44,13 @@ test("AI endpoints reject GET and unauthorised POST without submitting model req
 test("Contact and safeguarding cannot claim delivery with GET",async()=>{
  assert.equal((await call(consultation,request("GET"))).statusCode,405);
  assert.equal((await call(safeguarding,request("GET"))).statusCode,405);
+});
+
+test("Consolidated preview academy router keeps old paths, rejects unknown actions and wrong-origin writes",async()=>{
+ const bad=await call(operations,{...request("GET"),query:{op:"not-a-route"}});
+ assert.equal(bad.statusCode,404);
+ const write=await call(operations,{...request("POST",{handle:"student_123",password:"invalid"}),query:{op:"login"}});
+ assert.equal(write.statusCode,403);
+ const read=await call(operations,{...request("GET"),query:{op:"session"}});
+ assert.equal(read.statusCode,200);assert.equal(read.body.authenticated,false);
 });
