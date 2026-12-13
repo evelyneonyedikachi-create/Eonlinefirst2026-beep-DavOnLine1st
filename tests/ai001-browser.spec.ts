@@ -125,7 +125,7 @@ test("each original sprint simulator opens and responds to a Run Code action",as
     const editor=page.locator("textarea").first();
     await expect(editor).toBeVisible();
     expect((await editor.inputValue()).length).toBeGreaterThan(10);
-    await page.getByRole("button",{name:"Run Code"}).click();
-    await expect(page.getByText(/Status: Exit code 0/)).toBeVisible();
+    await page.getByRole("button",{name:"Simulate Output"}).click();
+    await expect(page.getByText(/Simulation complete \(not execution or test verification\)/)).toBeVisible();
   }
 });
