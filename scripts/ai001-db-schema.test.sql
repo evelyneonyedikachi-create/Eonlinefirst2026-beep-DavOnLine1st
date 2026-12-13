@@ -6,6 +6,8 @@ DECLARE
   org_a uuid; org_b uuid;
   educator_a uuid; learner_a uuid; learner_b uuid;
   count_a integer;
+  next_version bigint;
+  next_count integer;
 BEGIN
   INSERT INTO ai001_organizations(code,display_name) VALUES('qa-tenant-a','Test A') RETURNING id INTO org_a;
   INSERT INTO ai001_organizations(code,display_name) VALUES('qa-tenant-b','Test B') RETURNING id INTO org_b;
@@ -38,6 +40,40 @@ BEGIN
     RAISE EXCEPTION 'Non-unique learner handle accepted';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-  RAISE NOTICE 'AI-001 test: tenant keys, learner assignment FK, progress FK, unique handles PASS';
+
+  -- Optimistic writes must not silently overwrite a newer copy.
+  UPDATE ai001_progress SET version=version+1
+    WHERE learner_id=learner_a AND org_id=org_a AND version=1
+    RETURNING version INTO next_version;
+  IF next_version <> 2 THEN RAISE EXCEPTION 'Progress version did not increment'; END IF;
+  UPDATE ai001_progress SET version=version+1
+    WHERE learner_id=learner_a AND org_id=org_a AND version=1;
+  IF FOUND THEN RAISE EXCEPTION 'Stale progress version overwrote newer work'; END IF;
+
+  -- Durable per-user/day and global/day counters must reject an over-limit update.
+  INSERT INTO ai001_usage_daily(org_id,user_id,day,requests)
+    VALUES(org_a,learner_a,CURRENT_DATE,1);
+  INSERT INTO ai001_usage_daily(org_id,user_id,day,requests)
+    VALUES(org_a,learner_a,CURRENT_DATE,1)
+    ON CONFLICT(user_id,day) DO UPDATE SET requests=ai001_usage_daily.requests+1
+    WHERE ai001_usage_daily.requests < 2 RETURNING requests INTO next_count;
+  IF next_count <> 2 THEN RAISE EXCEPTION 'Per-user usage did not increment'; END IF;
+  INSERT INTO ai001_usage_daily(org_id,user_id,day,requests)
+    VALUES(org_a,learner_a,CURRENT_DATE,1)
+    ON CONFLICT(user_id,day) DO UPDATE SET requests=ai001_usage_daily.requests+1
+    WHERE ai001_usage_daily.requests < 2;
+  IF FOUND THEN RAISE EXCEPTION 'Per-user usage incorrectly exceeded its limit'; END IF;
+
+  INSERT INTO ai001_global_usage(day,requests) VALUES(CURRENT_DATE,1);
+  INSERT INTO ai001_global_usage(day,requests) VALUES(CURRENT_DATE,1)
+    ON CONFLICT(day) DO UPDATE SET requests=ai001_global_usage.requests+1
+    WHERE ai001_global_usage.requests < 2 RETURNING requests INTO next_count;
+  IF next_count <> 2 THEN RAISE EXCEPTION 'Global usage did not increment'; END IF;
+  INSERT INTO ai001_global_usage(day,requests) VALUES(CURRENT_DATE,1)
+    ON CONFLICT(day) DO UPDATE SET requests=ai001_global_usage.requests+1
+    WHERE ai001_global_usage.requests < 2;
+  IF FOUND THEN RAISE EXCEPTION 'Global usage incorrectly exceeded its limit'; END IF;
+
+  RAISE NOTICE 'AI-001 test: tenant keys, learner assignment FK, progress FK, unique handles, version conflict and quota caps PASS';
 END $$;
 ROLLBACK;
