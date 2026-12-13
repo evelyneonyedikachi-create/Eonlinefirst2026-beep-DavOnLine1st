@@ -1,0 +1,28 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/academy/login",
+      "destination": "/api/academy/operations?op=login"
+    },
+    {
+      "source": "/api/academy/redeem",
+      "destination": "/api/academy/operations?op=redeem"
+    },
+    {
+      "source": "/api/academy/invites",
+      "destination": "/api/academy/operations?op=invites"
+    },
+    {
+      "source": "/api/academy/session",
+      "destination": "/api/academy/operations?op=session"
+    },
+    {
+      "source": "/api/academy/logout",
+      "destination": "/api/academy/operations?op=logout"
+    },
+    {
+      "source": "/api/academy/progress",
+      "destination": "/api/academy/operations?op=progress"
+    }
+  ]
+}

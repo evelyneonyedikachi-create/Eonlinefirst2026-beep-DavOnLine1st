@@ -76,10 +76,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       sound.playLevelUp();
       setSubmitted(true);
     } catch (err: any) {
-      console.error("Submission failed:", err);
-      // Fallback graceful success for offline/sandbox mode
-      sound.playLevelUp();
-      setSubmitted(true);
+      setErrorMessage(err instanceof Error ? err.message : "The request was not delivered. Please try again later.");
+      setSubmitted(false);
     } finally {
       setIsSubmitting(false);
     }
@@ -115,7 +113,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               <div className="w-16 h-16 rounded-2xl bg-[#00f2ff]/20 border border-[#00f2ff] text-[#00f2ff] mx-auto flex items-center justify-center shadow-[0_0_30px_rgba(0,242,255,0.4)]">
                 <CheckCircle2 className="w-9 h-9 text-[#00f2ff]" />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white">Your Request Has Been Sent Successfully</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">Your Request Was Accepted by the Email Provider</h2>
               <p className="text-base text-slate-300 max-w-lg mx-auto leading-relaxed">
                 OnlineFirst will review your inquiry and respond using the contact email provided (<span className="text-[#00f2ff] font-mono font-bold">{email}</span>).
               </p>
@@ -367,7 +365,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               <span>Office Hours & Response</span>
             </div>
             <p className="text-base text-slate-300 leading-relaxed">
-              Inquiries received Monday through Sunday are reviewed within 4–24 hours by our Senior AI Mentors and curriculum leads.
+              Response times vary. Please do not rely on this form for urgent requests; sending is available only while secure email delivery is activated.
             </p>
           </div>
         </div>

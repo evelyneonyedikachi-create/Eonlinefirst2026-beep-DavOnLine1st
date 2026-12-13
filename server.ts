@@ -33,6 +33,16 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// AI-001: the former Express API returned fabricated email delivery and simulated scores.
+// Its implementation remains in Git for asset preservation, but is unreachable in
+// local/start mode until the audited Vercel functions and private learner gate work.
+// This middleware does NOT intercept Vercel's separate /api serverless functions.
+app.use("/api", (_req, res) => {
+  res.status(503).json({
+    error: "Legacy development API disabled for learner privacy. Use audited invite-only Vercel API after approval.",
+  });
+});
+
 // Consultation & Hardware Support Opportunities Form Endpoint
 // Delivers validated inquiries to onlinefirst2026@gmail.com inbox handler
 app.post("/api/consultation", async (req, res) => {

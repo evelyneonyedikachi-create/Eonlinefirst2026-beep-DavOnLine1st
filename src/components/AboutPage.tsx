@@ -284,7 +284,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({
           </p>
           <div className="pt-2 text-xs font-mono text-slate-400 space-y-1 border-t border-white/10">
             <div>• Starting at 13 gives you more runway.</div>
-            <div>• Starting at 15 still gives you years.</div>
+            <div>• Starting at 13, 15 or 17 gives you time to explore and improve alongside school.</div>
             <div>• Starting at 17 is absolutely not too late.</div>
             <div className="text-[#00f2ff] font-bold pt-1">The advantage begins the day you start.</div>
           </div>

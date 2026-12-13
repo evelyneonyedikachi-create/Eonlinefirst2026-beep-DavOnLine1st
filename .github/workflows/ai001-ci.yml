@@ -1,0 +1,83 @@
+name: AI-001 Preservation, Security and Build Checks
+
+on:
+  push:
+    branches:
+      - ai001-hardening-2026-12-08
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai001-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check runtime
+        run: node --version && npm --version
+      - name: Install for verification (no secrets supplied)
+        run: npm install --no-audit --no-fund
+      - name: Run existing and new regression tests, TypeScript, and build
+        run: npm run build
+      - name: Verify no public environment values
+        run: |
+          test ! -f .env
+          test ! -f .env.local
+          test ! -f .env.production
+
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ai001_test
+          POSTGRES_PASSWORD: local-test-password
+          POSTGRES_DB: ai001_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ai001_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Apply additive schema to throwaway database
+        run: docker exec -i ${{ job.services.postgres.id }} psql -U ai001_test -d ai001_test -v ON_ERROR_STOP=1 < db/migrations/001_ai_studio_private.sql
+      - name: Prove relational tenant isolation and rollback fixture
+        run: docker exec -i ${{ job.services.postgres.id }} psql -U ai001_test -d ai001_test -v ON_ERROR_STOP=1 < scripts/ai001-db-schema.test.sql
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - name: Checkout exact branch commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Compile static preview
+        env:
+          VITE_AI001_PRIVATE_ACCOUNTS: "true"
+        run: npm run build
+      - name: Install free Chromium test runtime
+        run: npx playwright install --with-deps chromium
+      - name: Verify all five sprints and mobile UX in browser
+        run: npm run test:browser

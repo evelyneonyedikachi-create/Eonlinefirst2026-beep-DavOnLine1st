@@ -33,8 +33,8 @@ export const SprintPracticeLab: React.FC<SprintPracticeLabProps> = ({
 }) => {
   const [code, setCode] = useState<string>(labData.initialCode);
   const [outputLogs, setOutputLogs] = useState<string[]>([
-    "[*] Lab Ready. Safe Sandbox Environment Active.",
-    "[*] You cannot break anything. Change code and click 'Run Code'.",
+    "[*] Practice simulator ready. This does not execute Python or JavaScript.",
+    "[*] Edit the sample and choose 'Simulate Output' to explore the expected demonstration.",
   ]);
   const [activeChallengeIndex, setActiveChallengeIndex] = useState<number>(0);
   const [completedChallenges, setCompletedChallenges] = useState<number[]>([]);
@@ -54,15 +54,15 @@ export const SprintPracticeLab: React.FC<SprintPracticeLabProps> = ({
       sound.playXpGain();
 
       const newLogs = [
-        `>>> Executing ${labData.language} script...`,
-        `[*] Environment: Python 3.11 / Sandboxed Cloud Worker`,
-        `[✓] Status: Exit code 0 (Success)`,
+        `>>> Simulating the sample ${labData.language} demonstration...`,
+        `[*] Practice preview only: no code was executed on a worker`,
+        `[✓] Simulation complete (not execution or test verification)`,
       ];
 
       // Check challenge completion
       if (activeChallenge && !completedChallenges.includes(activeChallenge.step)) {
         setCompletedChallenges([...completedChallenges, activeChallenge.step]);
-        newLogs.push(`\n[★ CHALLENGE COMPLETE] ${activeChallenge.completedMessage}`);
+        newLogs.push(`\n[★ PRACTICE CREDIT — SIMULATED] ${activeChallenge.completedMessage}`);
         if (onMilestoneEarned) {
           onMilestoneEarned(`s${sprintNumber}-lab-c${activeChallenge.step}`, 100);
         }
@@ -104,7 +104,7 @@ export const SprintPracticeLab: React.FC<SprintPracticeLabProps> = ({
             <span>Interactive Practice Lab & Live Simulator</span>
           </div>
           <p className="text-sm text-slate-300 font-medium mt-0.5">
-            Safe sandbox: you cannot break anything. Change parameters, execute code, and inspect outputs.
+            Guided simulation: explore code and example outputs. Python or JavaScript is not executed.
           </p>
         </div>
 
@@ -248,7 +248,7 @@ export const SprintPracticeLab: React.FC<SprintPracticeLabProps> = ({
 
           <div className="p-2.5 bg-slate-900/70 border-t border-slate-800 flex items-center justify-between">
             <span className="text-[11px] font-mono text-slate-400">
-              Safe Sandboxed Runtime
+              Illustrative simulator — not a runtime
             </span>
 
             <button
@@ -257,7 +257,7 @@ export const SprintPracticeLab: React.FC<SprintPracticeLabProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00f2ff] hover:bg-[#33f5ff] text-[#05070a] font-black text-xs transition-all cursor-pointer shadow-[0_0_15px_rgba(0,242,255,0.3)] disabled:opacity-50"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>{isRunning ? "Executing..." : "Run Code"}</span>
+              <span>{isRunning ? "Simulating..." : "Simulate Output"}</span>
             </button>
           </div>
         </div>

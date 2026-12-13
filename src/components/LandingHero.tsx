@@ -527,7 +527,7 @@ export const LandingHero: React.FC<LandingHeroProps> = ({
           <div className="space-y-4">
             <div className="flex items-center gap-2.5 text-emerald-400 font-mono text-base font-bold uppercase">
               <Award className="w-6 h-6 text-emerald-400" />
-              <span>The 15-Year-Old Advantage</span>
+              <span>The Teen Learning Advantage</span>
             </div>
             <h3 className="text-2xl md:text-3xl font-black text-white">
               A 4-Year Head Start Over University Graduates

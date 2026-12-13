@@ -35,6 +35,7 @@ import {
 import { UserProgressState, CareerTrack, SprintSubmissionData } from "../types";
 import { calculateLevel, LEVEL_TIERS, exportProgressJson, importProgressFromJson, resetLocalProgress } from "../utils/storage";
 import { BOOTCAMP_SPRINTS } from "../data/sprintsData";
+import { SecureLearningPanel } from "./SecureLearningPanel";
 import { sound } from "../utils/soundEffects";
 
 interface DashboardProps {
@@ -140,6 +141,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div className="space-y-10">
+      <details className="rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
+        <summary className="cursor-pointer text-cyan-200 text-sm font-bold">Private learner access & device backup (optional)</summary>
+        <div className="pt-4">
+          <SecureLearningPanel progress={progress} onRestoreProgress={(incoming)=>onUpdateProgress?.(incoming)} />
+        </div>
+      </details>
       {/* 1. Top Telemetry Banner */}
       <div className="relative rounded-3xl bg-white/[0.03] backdrop-blur-xl border border-white/10 p-6 md:p-8 overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#00f2ff]/10 rounded-full blur-3xl pointer-events-none" />
