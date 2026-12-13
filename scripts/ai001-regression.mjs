@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 const file = path => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8");
 let passed=0;
@@ -18,5 +20,17 @@ test("Mentor errors do not yield fake grades",()=>{assert.ok(!file("src/componen
 test("Vercel API handlers and private-access gate exist",()=>{for(const p of ["api/health.ts","api/mentor/chat.ts","api/mentor/review.ts","api/mentor/challenge.ts","api/consultation.ts","api/safeguard/report.ts"])assert.ok(file(p).includes("export default"));assert.ok(file("lib/ai001/ai-transport.js").includes("AI001_ACCOUNTS_ACTIVE"));});
 test("All original sprint IDs have review checklists",()=>{const src=file("src/data/sprintAssessment.ts");for(let i=1;i<=5;i++)assert.ok(src.includes('sprintId:"sprint-'+i+'"'));});
 test("Private storage and org-scoped endpoints remain opt-in",()=>{assert.ok(file("src/components/SecureLearningPanel.tsx").includes("VITE_AI001_PRIVATE_ACCOUNTS"));assert.ok(file("lib/ai001/routes/progress.ts").includes("org_id"));});
-console.log(`${passed}/14 source-level checks passed; these do not substitute for user-device, AI model or authorization tests.`);
+test("Free Hobby function packaging stays within 12 endpoints",()=>{
+ const walk=(folder)=>fs.readdirSync(folder,{withFileTypes:true}).flatMap(entry=>{
+   const target=path.join(folder,entry.name);
+   return entry.isDirectory()?walk(target):[target];
+ });
+ const api=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../api");
+ const functions=walk(api).filter(x=>/\\.(?:js|ts)$/.test(x));
+ assert.ok(functions.length<=12,"Vercel Hobby supports at most 12 serverless function files; found "+functions.length);
+ const conf=JSON.parse(file("vercel.json"));
+ for(const name of ["login","redeem","invites","session","logout","progress"])
+   assert.ok(conf.rewrites.some(x=>x.source==="/api/academy/"+name));
+});
+console.log(`${passed}/15 source-level checks passed; these do not substitute for user-device, AI model or authorization tests.`);
 if(process.exitCode)process.exit(process.exitCode);
