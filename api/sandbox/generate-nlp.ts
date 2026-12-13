@@ -1,4 +1,4 @@
-import {prepare,text,generate,failure} from "../_shared.js";
+import {prepare,text,generate,failure} from "../../lib/ai001/ai-transport.js";
 const styles=new Set(["kanye","cyberpunk","insult","villain"]);
 export default async function handler(req:any,res:any){
  if(!(await prepare(req,res)))return;
