@@ -88,3 +88,27 @@ test("synthetic JSON export and import restores learner progress without changin
   expect(state.completedSprints).toEqual(["sprint-1"]);
   expect(state.notes.synthetic).toBe("restore-check");
 });
+
+test("all five synthetic sprint submission and graduation workflows persist without real learner data",async({page})=>{
+  test.setTimeout(65000);
+  await page.goto("/");
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.locator("nav").getByRole("button",{name:"Sprints"}).click();
+  for(let i=1;i<=5;i++){
+    await page.getByText("S"+i,{exact:true}).click();
+    await page.getByRole("button",{name:"Submit Sprint",exact:true}).first().click();
+    const form=page.locator("form").last();
+    await form.getByPlaceholder(/https:\/\/github.com\/your-username/).fill("https://example.org/synthetic-sprint-"+i);
+    await form.getByPlaceholder(/Added 50-day moving average/).fill("Synthetic customized parameter "+i+" for local regression");
+    await form.locator("textarea").fill("Synthetic sprint "+i+" local-only test submission. No published project or external work is claimed.");
+    await form.getByRole("button",{name:"COMPLETE MY SPRINT"}).click();
+    await expect(page.getByText("Sprint 0"+i+" Complete!",{exact:false})).toBeVisible();
+    if(i<5)await page.getByRole("button",{name:"Start Sprint 0"+(i+1)}).click();
+  }
+  const state=await page.evaluate(()=>JSON.parse(localStorage.getItem("nexus_ai_user_progress_v1")||"{}"));
+  expect(state.completedSprints).toEqual(["sprint-1","sprint-2","sprint-3","sprint-4","sprint-5"]);
+  expect(Object.keys(state.submissions)).toHaveLength(5);
+  expect(state.xp).toBe(1500);
+  await page.getByRole("button",{name:/ONLINEFIRST MISSION COMPLETE/}).click();
+  await expect(page.getByText(/portfolio|graduation|mission complete/i).first()).toBeVisible();
+});
