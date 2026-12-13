@@ -112,3 +112,20 @@ test("all five synthetic sprint submission and graduation workflows persist with
   await page.getByRole("button",{name:/ONLINEFIRST MISSION COMPLETE/}).click();
   await expect(page.getByText(/portfolio|graduation|mission complete/i).first()).toBeVisible();
 });
+
+test("each original sprint simulator opens and responds to a Run Code action",async({page})=>{
+  test.setTimeout(50000);
+  await page.goto("/");
+  await page.getByRole("button",{name:"Skip Intro"}).click();
+  await page.locator("nav").getByRole("button",{name:"Sprints"}).click();
+  for(let i=1;i<=5;i++){
+    await page.getByText("S"+i,{exact:true}).click();
+    await page.getByRole("button",{name:"Practice Lab",exact:true}).first().click();
+    await expect(page.getByText("Interactive Practice Lab & Live Simulator")).toBeVisible();
+    const editor=page.locator("textarea").first();
+    await expect(editor).toBeVisible();
+    expect((await editor.inputValue()).length).toBeGreaterThan(10);
+    await page.getByRole("button",{name:"Run Code"}).click();
+    await expect(page.getByText(/Status: Exit code 0/)).toBeVisible();
+  }
+});
