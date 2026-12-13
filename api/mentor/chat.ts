@@ -1,4 +1,4 @@
-import { prepare, text, generate, failure } from "../_shared.js";
+import { prepare, text, generate, failure } from "../../lib/ai001/ai-transport.js";
 const PERSONAS: Record<string, string> = {
  alex: "Supportive software architecture and Python mentor with practical project examples.",
  cipher: "Defensive cybersecurity mentor. Discuss legal testing, privacy, threat modelling and prompt-injection defense only.",
